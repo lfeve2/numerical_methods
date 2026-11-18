@@ -1,0 +1,367 @@
+t=  0.000 | Aire= 7.81524e-01 | Pos_y= 2.50000e+00 | Vel_y= 0.00000e+00 | Re=   0.00 | Chi=  1.000 | T_b=  0.9626 | Pe=   0.00 | Nu=  6.870 | Vort=   0.00
+t=  0.047 | Aire= 7.81511e-01 | Pos_y= 2.50089e+00 | Vel_y= 4.35693e-02 | Re=   2.18 | Chi=  1.000 | T_b=  0.9405 | Pe=   3.92 | Nu=  5.875 | Vort=   0.82
+t=  0.130 | Aire= 7.81514e-01 | Pos_y= 2.50744e+00 | Vel_y= 1.21098e-01 | Re=   6.05 | Chi=  1.010 | T_b=  0.9098 | Pe=  10.90 | Nu=  4.692 | Vort=   1.84
+t=  0.233 | Aire= 7.81522e-01 | Pos_y= 2.52429e+00 | Vel_y= 2.12562e-01 | Re=  10.63 | Chi=  1.013 | T_b=  0.8810 | Pe=  19.13 | Nu=  3.813 | Vort=   3.07
+t=  0.344 | Aire= 7.81540e-01 | Pos_y= 2.55270e+00 | Vel_y= 3.04823e-01 | Re=  15.24 | Chi=  1.018 | T_b=  0.8569 | Pe=  27.43 | Nu=  3.223 | Vort=   4.20
+t=  0.456 | Aire= 7.81561e-01 | Pos_y= 2.59059e+00 | Vel_y= 3.85788e-01 | Re=  19.29 | Chi=  1.045 | T_b=  0.8361 | Pe=  34.72 | Nu=  2.878 | Vort=   5.31
+t=  0.567 | Aire= 7.81575e-01 | Pos_y= 2.63686e+00 | Vel_y= 4.52472e-01 | Re=  22.62 | Chi=  1.070 | T_b=  0.8172 | Pe=  40.72 | Nu=  2.599 | Vort=   6.35
+t=  0.678 | Aire= 7.81588e-01 | Pos_y= 2.68975e+00 | Vel_y= 5.01842e-01 | Re=  25.09 | Chi=  1.114 | T_b=  0.7993 | Pe=  45.17 | Nu=  2.461 | Vort=   7.49
+t=  0.789 | Aire= 7.81606e-01 | Pos_y= 2.74718e+00 | Vel_y= 5.36312e-01 | Re=  26.82 | Chi=  1.201 | T_b=  0.7827 | Pe=  48.27 | Nu=  2.400 | Vort=   8.01
+t=  0.900 | Aire= 7.81627e-01 | Pos_y= 2.80760e+00 | Vel_y= 5.59025e-01 | Re=  27.95 | Chi=  1.280 | T_b=  0.7668 | Pe=  50.31 | Nu=  2.298 | Vort=   8.71
+t=  1.011 | Aire= 7.81652e-01 | Pos_y= 2.87050e+00 | Vel_y= 5.76758e-01 | Re=  28.84 | Chi=  1.382 | T_b=  0.7512 | Pe=  51.91 | Nu=  2.282 | Vort=  11.20
+t=  1.122 | Aire= 7.81672e-01 | Pos_y= 2.93512e+00 | Vel_y= 5.88220e-01 | Re=  29.41 | Chi=  1.431 | T_b=  0.7349 | Pe=  52.94 | Nu=  2.195 | Vort=  10.53
+t=  1.233 | Aire= 7.81696e-01 | Pos_y= 3.00036e+00 | Vel_y= 5.95217e-01 | Re=  29.76 | Chi=  1.530 | T_b=  0.7188 | Pe=  53.57 | Nu=  2.192 | Vort=  12.76
+t=  1.344 | Aire= 7.81718e-01 | Pos_y= 3.06663e+00 | Vel_y= 6.02723e-01 | Re=  30.14 | Chi=  1.704 | T_b=  0.7031 | Pe=  54.25 | Nu=  2.121 | Vort=  13.06
+t=  1.456 | Aire= 7.81732e-01 | Pos_y= 3.13370e+00 | Vel_y= 6.07259e-01 | Re=  30.36 | Chi=  1.759 | T_b=  0.6872 | Pe=  54.65 | Nu=  2.145 | Vort=  15.27
+t=  1.567 | Aire= 7.81748e-01 | Pos_y= 3.20116e+00 | Vel_y= 6.09710e-01 | Re=  30.49 | Chi=  1.860 | T_b=  0.6718 | Pe=  54.87 | Nu=  2.040 | Vort=  15.56
+t=  1.678 | Aire= 7.81765e-01 | Pos_y= 3.26882e+00 | Vel_y= 6.15331e-01 | Re=  30.77 | Chi=  1.936 | T_b=  0.6565 | Pe=  55.38 | Nu=  2.039 | Vort=  15.10
+t=  1.789 | Aire= 7.81791e-01 | Pos_y= 3.33692e+00 | Vel_y= 6.17765e-01 | Re=  30.89 | Chi=  2.019 | T_b=  0.6411 | Pe=  55.60 | Nu=  1.953 | Vort=  17.07
+t=  1.900 | Aire= 7.81812e-01 | Pos_y= 3.40541e+00 | Vel_y= 6.19897e-01 | Re=  30.99 | Chi=  2.117 | T_b=  0.6263 | Pe=  55.79 | Nu=  1.883 | Vort=  16.57
+t=  2.011 | Aire= 7.81838e-01 | Pos_y= 3.47429e+00 | Vel_y= 6.23832e-01 | Re=  31.19 | Chi=  2.277 | T_b=  0.6121 | Pe=  56.14 | Nu=  1.804 | Vort=  17.20
+t=  2.122 | Aire= 7.81862e-01 | Pos_y= 3.54369e+00 | Vel_y= 6.28749e-01 | Re=  31.44 | Chi=  2.302 | T_b=  0.5985 | Pe=  56.59 | Nu=  1.747 | Vort=  16.31
+t=  2.233 | Aire= 7.81884e-01 | Pos_y= 3.61371e+00 | Vel_y= 6.34177e-01 | Re=  31.71 | Chi=  2.336 | T_b=  0.5852 | Pe=  57.08 | Nu=  1.638 | Vort=  19.34
+t=  2.344 | Aire= 7.81900e-01 | Pos_y= 3.68418e+00 | Vel_y= 6.37995e-01 | Re=  31.90 | Chi=  2.359 | T_b=  0.5721 | Pe=  57.42 | Nu=  1.587 | Vort=  18.91
+t=  2.456 | Aire= 7.81910e-01 | Pos_y= 3.75506e+00 | Vel_y= 6.43351e-01 | Re=  32.17 | Chi=  2.417 | T_b=  0.5594 | Pe=  57.90 | Nu=  1.558 | Vort=  18.30
+t=  2.567 | Aire= 7.81917e-01 | Pos_y= 3.82658e+00 | Vel_y= 6.49183e-01 | Re=  32.46 | Chi=  2.455 | T_b=  0.5472 | Pe=  58.43 | Nu=  1.496 | Vort=  18.32
+t=  2.678 | Aire= 7.81930e-01 | Pos_y= 3.89883e+00 | Vel_y= 6.55297e-01 | Re=  32.76 | Chi=  2.516 | T_b=  0.5354 | Pe=  58.98 | Nu=  1.418 | Vort=  17.31
+t=  2.789 | Aire= 7.81943e-01 | Pos_y= 3.97191e+00 | Vel_y= 6.62462e-01 | Re=  33.12 | Chi=  2.543 | T_b=  0.5242 | Pe=  59.62 | Nu=  1.351 | Vort=  18.04
+t=  2.900 | Aire= 7.81961e-01 | Pos_y= 4.04585e+00 | Vel_y= 6.70855e-01 | Re=  33.54 | Chi=  2.528 | T_b=  0.5134 | Pe=  60.38 | Nu=  1.304 | Vort=  19.05
+t=  3.011 | Aire= 7.81973e-01 | Pos_y= 4.12060e+00 | Vel_y= 6.78404e-01 | Re=  33.92 | Chi=  2.518 | T_b=  0.5032 | Pe=  61.06 | Nu=  1.268 | Vort=  17.58
+t=  3.122 | Aire= 7.81990e-01 | Pos_y= 4.19600e+00 | Vel_y= 6.85677e-01 | Re=  34.28 | Chi=  2.495 | T_b=  0.4933 | Pe=  61.71 | Nu=  1.202 | Vort=  17.14
+t=  3.233 | Aire= 7.82008e-01 | Pos_y= 4.27242e+00 | Vel_y= 6.93971e-01 | Re=  34.70 | Chi=  2.538 | T_b=  0.4833 | Pe=  62.46 | Nu=  1.193 | Vort=  19.26
+t=  3.344 | Aire= 7.82020e-01 | Pos_y= 4.34992e+00 | Vel_y= 7.02211e-01 | Re=  35.11 | Chi=  2.704 | T_b=  0.4735 | Pe=  63.20 | Nu=  1.145 | Vort=  18.22
+t=  3.456 | Aire= 7.82036e-01 | Pos_y= 4.42834e+00 | Vel_y= 7.09500e-01 | Re=  35.48 | Chi=  2.565 | T_b=  0.4643 | Pe=  63.86 | Nu=  1.123 | Vort=  16.13
+t=  3.567 | Aire= 7.82056e-01 | Pos_y= 4.50735e+00 | Vel_y= 7.16947e-01 | Re=  35.85 | Chi=  2.530 | T_b=  0.4557 | Pe=  64.53 | Nu=  1.047 | Vort=  18.82
+t=  3.678 | Aire= 7.82069e-01 | Pos_y= 4.58703e+00 | Vel_y= 7.24221e-01 | Re=  36.21 | Chi=  2.577 | T_b=  0.4471 | Pe=  65.18 | Nu=  1.071 | Vort=  18.84
+t=  3.789 | Aire= 7.82087e-01 | Pos_y= 4.66787e+00 | Vel_y= 7.30253e-01 | Re=  36.51 | Chi=  2.685 | T_b=  0.4383 | Pe=  65.72 | Nu=  1.022 | Vort=  16.89
+t=  3.900 | Aire= 7.82104e-01 | Pos_y= 4.74939e+00 | Vel_y= 7.36532e-01 | Re=  36.83 | Chi=  2.557 | T_b=  0.4302 | Pe=  66.29 | Nu=  0.979 | Vort=  18.43
+t=  4.011 | Aire= 7.82112e-01 | Pos_y= 4.83104e+00 | Vel_y= 7.42905e-01 | Re=  37.15 | Chi=  2.553 | T_b=  0.4226 | Pe=  66.86 | Nu=  0.980 | Vort=  19.21
+t=  4.122 | Aire= 7.82124e-01 | Pos_y= 4.91380e+00 | Vel_y= 7.47075e-01 | Re=  37.35 | Chi=  2.688 | T_b=  0.4145 | Pe=  67.24 | Nu=  0.948 | Vort=  17.13
+t=  4.233 | Aire= 7.82141e-01 | Pos_y= 4.99719e+00 | Vel_y= 7.51615e-01 | Re=  37.58 | Chi=  2.591 | T_b=  0.4068 | Pe=  67.65 | Nu=  0.914 | Vort=  18.72
+t=  4.344 | Aire= 7.82156e-01 | Pos_y= 5.08048e+00 | Vel_y= 7.56945e-01 | Re=  37.85 | Chi=  2.566 | T_b=  0.3998 | Pe=  68.13 | Nu=  0.897 | Vort=  18.62
+t=  4.456 | Aire= 7.82169e-01 | Pos_y= 5.16476e+00 | Vel_y= 7.60440e-01 | Re=  38.02 | Chi=  2.688 | T_b=  0.3923 | Pe=  68.44 | Nu=  0.872 | Vort=  17.43
+t=  4.567 | Aire= 7.82184e-01 | Pos_y= 5.24958e+00 | Vel_y= 7.63738e-01 | Re=  38.19 | Chi=  2.570 | T_b=  0.3853 | Pe=  68.74 | Nu=  0.851 | Vort=  19.04
+t=  4.678 | Aire= 7.82193e-01 | Pos_y= 5.33410e+00 | Vel_y= 7.67881e-01 | Re=  38.39 | Chi=  2.568 | T_b=  0.3788 | Pe=  69.11 | Nu=  0.835 | Vort=  19.46
+t=  4.789 | Aire= 7.82208e-01 | Pos_y= 5.41964e+00 | Vel_y= 7.70446e-01 | Re=  38.52 | Chi=  2.695 | T_b=  0.3718 | Pe=  69.34 | Nu=  0.804 | Vort=  17.37
+t=  4.900 | Aire= 7.82229e-01 | Pos_y= 5.50548e+00 | Vel_y= 7.73515e-01 | Re=  38.68 | Chi=  2.538 | T_b=  0.3654 | Pe=  69.62 | Nu=  0.775 | Vort=  19.30
+t=  5.011 | Aire= 7.82237e-01 | Pos_y= 5.59105e+00 | Vel_y= 7.75926e-01 | Re=  38.80 | Chi=  2.569 | T_b=  0.3593 | Pe=  69.83 | Nu=  0.743 | Vort=  17.56
+t=  5.122 | Aire= 7.82256e-01 | Pos_y= 5.67760e+00 | Vel_y= 7.78145e-01 | Re=  38.91 | Chi=  2.648 | T_b=  0.3528 | Pe=  70.03 | Nu=  0.747 | Vort=  18.63
+t=  5.233 | Aire= 7.82273e-01 | Pos_y= 5.76409e+00 | Vel_y= 7.82083e-01 | Re=  39.10 | Chi=  2.521 | T_b=  0.3471 | Pe=  70.39 | Nu=  0.706 | Vort=  18.59
+t=  5.344 | Aire= 7.82273e-01 | Pos_y= 5.85088e+00 | Vel_y= 7.85160e-01 | Re=  39.26 | Chi=  2.594 | T_b=  0.3412 | Pe=  70.66 | Nu=  0.708 | Vort=  18.11
+t=  5.456 | Aire= 7.82289e-01 | Pos_y= 5.93854e+00 | Vel_y= 7.88732e-01 | Re=  39.44 | Chi=  2.527 | T_b=  0.3354 | Pe=  70.99 | Nu=  0.692 | Vort=  19.55
+t=  5.567 | Aire= 7.82307e-01 | Pos_y= 6.02587e+00 | Vel_y= 7.93013e-01 | Re=  39.65 | Chi=  2.501 | T_b=  0.3302 | Pe=  71.37 | Nu=  0.684 | Vort=  17.07
+t=  5.678 | Aire= 7.82324e-01 | Pos_y= 6.11436e+00 | Vel_y= 7.96463e-01 | Re=  39.82 | Chi=  2.626 | T_b=  0.3244 | Pe=  71.68 | Nu=  0.664 | Vort=  19.32
+t=  5.789 | Aire= 7.82338e-01 | Pos_y= 6.20299e+00 | Vel_y= 8.01317e-01 | Re=  40.07 | Chi=  2.454 | T_b=  0.3194 | Pe=  72.12 | Nu=  0.636 | Vort=  18.71
+t=  5.900 | Aire= 7.82349e-01 | Pos_y= 6.29203e+00 | Vel_y= 8.06163e-01 | Re=  40.31 | Chi=  2.520 | T_b=  0.3140 | Pe=  72.55 | Nu=  0.644 | Vort=  19.46
+t=  6.011 | Aire= 7.82362e-01 | Pos_y= 6.38192e+00 | Vel_y= 8.10911e-01 | Re=  40.55 | Chi=  2.436 | T_b=  0.3090 | Pe=  72.98 | Nu=  0.615 | Vort=  19.89
+t=  6.122 | Aire= 7.82376e-01 | Pos_y= 6.47191e+00 | Vel_y= 8.15557e-01 | Re=  40.78 | Chi=  2.455 | T_b=  0.3041 | Pe=  73.40 | Nu=  0.627 | Vort=  18.70
+t=  6.233 | Aire= 7.82388e-01 | Pos_y= 6.56292e+00 | Vel_y= 8.20295e-01 | Re=  41.01 | Chi=  2.455 | T_b=  0.2990 | Pe=  73.83 | Nu=  0.612 | Vort=  19.40
+t=  6.344 | Aire= 7.82401e-01 | Pos_y= 6.65384e+00 | Vel_y= 8.23466e-01 | Re=  41.17 | Chi=  2.448 | T_b=  0.2945 | Pe=  74.11 | Nu=  0.604 | Vort=  17.70
+t=  6.456 | Aire= 7.82413e-01 | Pos_y= 6.74567e+00 | Vel_y= 8.26682e-01 | Re=  41.33 | Chi=  2.498 | T_b=  0.2895 | Pe=  74.40 | Nu=  0.587 | Vort=  19.65
+t=  6.567 | Aire= 7.82421e-01 | Pos_y= 6.83733e+00 | Vel_y= 8.30159e-01 | Re=  41.51 | Chi=  2.452 | T_b=  0.2852 | Pe=  74.71 | Nu=  0.576 | Vort=  18.17
+t=  6.678 | Aire= 7.82431e-01 | Pos_y= 6.92979e+00 | Vel_y= 8.32115e-01 | Re=  41.61 | Chi=  2.527 | T_b=  0.2802 | Pe=  74.89 | Nu=  0.581 | Vort=  20.20
+t=  6.789 | Aire= 7.82445e-01 | Pos_y= 7.02192e+00 | Vel_y= 8.33455e-01 | Re=  41.67 | Chi=  2.484 | T_b=  0.2761 | Pe=  75.01 | Nu=  0.563 | Vort=  18.00
+t=  6.900 | Aire= 7.82457e-01 | Pos_y= 7.11467e+00 | Vel_y= 8.33549e-01 | Re=  41.68 | Chi=  2.569 | T_b=  0.2713 | Pe=  75.02 | Nu=  0.563 | Vort=  19.72
+t=  7.011 | Aire= 7.82470e-01 | Pos_y= 7.20691e+00 | Vel_y= 8.33666e-01 | Re=  41.68 | Chi=  2.511 | T_b=  0.2673 | Pe=  75.03 | Nu=  0.535 | Vort=  18.07
+t=  7.122 | Aire= 7.82481e-01 | Pos_y= 7.29958e+00 | Vel_y= 8.33032e-01 | Re=  41.65 | Chi=  2.687 | T_b=  0.2627 | Pe=  74.97 | Nu=  0.537 | Vort=  19.94
+t=  7.233 | Aire= 7.82492e-01 | Pos_y= 7.39186e+00 | Vel_y= 8.33330e-01 | Re=  41.67 | Chi=  2.532 | T_b=  0.2588 | Pe=  75.00 | Nu=  0.508 | Vort=  19.54
+t=  7.344 | Aire= 7.82506e-01 | Pos_y= 7.48437e+00 | Vel_y= 8.32056e-01 | Re=  41.60 | Chi=  2.693 | T_b=  0.2544 | Pe=  74.89 | Nu=  0.519 | Vort=  19.78
+t=  7.456 | Aire= 7.82519e-01 | Pos_y= 7.57671e+00 | Vel_y= 8.32650e-01 | Re=  41.63 | Chi=  2.543 | T_b=  0.2505 | Pe=  74.94 | Nu=  0.490 | Vort=  19.71
+t=  7.567 | Aire= 7.82533e-01 | Pos_y= 7.66900e+00 | Vel_y= 8.31821e-01 | Re=  41.59 | Chi=  2.692 | T_b=  0.2465 | Pe=  74.86 | Nu=  0.492 | Vort=  19.79
+t=  7.678 | Aire= 7.82544e-01 | Pos_y= 7.76151e+00 | Vel_y= 8.32021e-01 | Re=  41.60 | Chi=  2.540 | T_b=  0.2427 | Pe=  74.88 | Nu=  0.472 | Vort=  19.71
+t=  7.789 | Aire= 7.82552e-01 | Pos_y= 7.85359e+00 | Vel_y= 8.32489e-01 | Re=  41.62 | Chi=  2.622 | T_b=  0.2389 | Pe=  74.92 | Nu=  0.476 | Vort=  19.62
+t=  7.900 | Aire= 7.82568e-01 | Pos_y= 7.94636e+00 | Vel_y= 8.33941e-01 | Re=  41.70 | Chi=  2.530 | T_b=  0.2352 | Pe=  75.05 | Nu=  0.459 | Vort=  18.67
+t=  8.011 | Aire= 7.82583e-01 | Pos_y= 8.03863e+00 | Vel_y= 8.35541e-01 | Re=  41.78 | Chi=  2.544 | T_b=  0.2317 | Pe=  75.20 | Nu=  0.459 | Vort=  19.27
+t=  8.122 | Aire= 7.82599e-01 | Pos_y= 8.13186e+00 | Vel_y= 8.37977e-01 | Re=  41.90 | Chi=  2.498 | T_b=  0.2281 | Pe=  75.42 | Nu=  0.444 | Vort=  17.89
+t=  8.233 | Aire= 7.82611e-01 | Pos_y= 8.22465e+00 | Vel_y= 8.40968e-01 | Re=  42.05 | Chi=  2.493 | T_b=  0.2249 | Pe=  75.69 | Nu=  0.439 | Vort=  19.60
+t=  8.344 | Aire= 7.82629e-01 | Pos_y= 8.31858e+00 | Vel_y= 8.45672e-01 | Re=  42.28 | Chi=  2.470 | T_b=  0.2214 | Pe=  76.11 | Nu=  0.425 | Vort=  18.15
+t=  8.456 | Aire= 7.82639e-01 | Pos_y= 8.41241e+00 | Vel_y= 8.50655e-01 | Re=  42.53 | Chi=  2.457 | T_b=  0.2183 | Pe=  76.56 | Nu=  0.420 | Vort=  19.77
+t=  8.567 | Aire= 7.82654e-01 | Pos_y= 8.50735e+00 | Vel_y= 8.55615e-01 | Re=  42.78 | Chi=  2.427 | T_b=  0.2149 | Pe=  77.01 | Nu=  0.415 | Vort=  18.36
+t=  8.678 | Aire= 7.82667e-01 | Pos_y= 8.60236e+00 | Vel_y= 8.59831e-01 | Re=  42.99 | Chi=  2.426 | T_b=  0.2119 | Pe=  77.38 | Nu=  0.401 | Vort=  20.55
+t=  8.789 | Aire= 7.82683e-01 | Pos_y= 8.69819e+00 | Vel_y= 8.64848e-01 | Re=  43.24 | Chi=  2.415 | T_b=  0.2088 | Pe=  77.84 | Nu=  0.397 | Vort=  18.45
+t=  8.900 | Aire= 7.82691e-01 | Pos_y= 8.79430e+00 | Vel_y= 8.68837e-01 | Re=  43.44 | Chi=  2.449 | T_b=  0.2056 | Pe=  78.20 | Nu=  0.403 | Vort=  20.36
+t=  9.011 | Aire= 7.82699e-01 | Pos_y= 8.89090e+00 | Vel_y= 8.72771e-01 | Re=  43.64 | Chi=  2.397 | T_b=  0.2028 | Pe=  78.55 | Nu=  0.379 | Vort=  18.01
+t=  9.122 | Aire= 7.82714e-01 | Pos_y= 8.98790e+00 | Vel_y= 8.74499e-01 | Re=  43.72 | Chi=  2.493 | T_b=  0.1996 | Pe=  78.70 | Nu=  0.389 | Vort=  20.34
+t=  9.233 | Aire= 7.82729e-01 | Pos_y= 9.08490e+00 | Vel_y= 8.76333e-01 | Re=  43.82 | Chi=  2.430 | T_b=  0.1969 | Pe=  78.87 | Nu=  0.388 | Vort=  18.24
+t=  9.344 | Aire= 7.82744e-01 | Pos_y= 9.18232e+00 | Vel_y= 8.75936e-01 | Re=  43.80 | Chi=  2.515 | T_b=  0.1937 | Pe=  78.83 | Nu=  0.380 | Vort=  19.85
+t=  9.456 | Aire= 7.82754e-01 | Pos_y= 9.27922e+00 | Vel_y= 8.75071e-01 | Re=  43.75 | Chi=  2.493 | T_b=  0.1910 | Pe=  78.76 | Nu=  0.375 | Vort=  19.06
+t=  9.567 | Aire= 7.82770e-01 | Pos_y= 9.37656e+00 | Vel_y= 8.73697e-01 | Re=  43.68 | Chi=  2.540 | T_b=  0.1880 | Pe=  78.63 | Nu=  0.366 | Vort=  19.52
+t=  9.678 | Aire= 7.82794e-01 | Pos_y= 9.47312e+00 | Vel_y= 8.71850e-01 | Re=  43.59 | Chi=  2.591 | T_b=  0.1853 | Pe=  78.47 | Nu=  0.364 | Vort=  20.99
+t=  9.789 | Aire= 7.82823e-01 | Pos_y= 9.57003e+00 | Vel_y= 8.69985e-01 | Re=  43.50 | Chi=  2.555 | T_b=  0.1825 | Pe=  78.30 | Nu=  0.357 | Vort=  19.74
+t=  9.900 | Aire= 7.82849e-01 | Pos_y= 9.66611e+00 | Vel_y= 8.65711e-01 | Re=  43.29 | Chi=  2.708 | T_b=  0.1797 | Pe=  77.91 | Nu=  0.356 | Vort=  21.13
+t= 10.011 | Aire= 7.82869e-01 | Pos_y= 9.76213e+00 | Vel_y= 8.62531e-01 | Re=  43.13 | Chi=  2.568 | T_b=  0.1770 | Pe=  77.63 | Nu=  0.333 | Vort=  18.71
+t= 10.122 | Aire= 7.82881e-01 | Pos_y= 9.85759e+00 | Vel_y= 8.59477e-01 | Re=  42.97 | Chi=  2.759 | T_b=  0.1744 | Pe=  77.35 | Nu=  0.341 | Vort=  23.32
+t= 10.233 | Aire= 7.82901e-01 | Pos_y= 9.95273e+00 | Vel_y= 8.55784e-01 | Re=  42.79 | Chi=  2.610 | T_b=  0.1719 | Pe=  77.02 | Nu=  0.324 | Vort=  22.43
+src/poisson.h:219: warning: convergence for pf not reached after 100 iterations
+  res: 4.14788 sum: 57.0386 nrelax: 100 tolerance: 3.24
+src/poisson.h:219: warning: convergence for pf not reached after 100 iterations
+  res: 4.13339 sum: 44.3843 nrelax: 100 tolerance: 3.24
+src/poisson.h:219: warning: convergence for pf not reached after 100 iterations
+  res: 4.1879 sum: 42.9126 nrelax: 100 tolerance: 3.24
+src/poisson.h:219: warning: convergence for pf not reached after 100 iterations
+  res: 4.21144 sum: 34.1201 nrelax: 100 tolerance: 3.24
+src/poisson.h:219: warning: convergence for pf not reached after 100 iterations
+  res: 4.66105 sum: 39.9186 nrelax: 100 tolerance: 3.24
+src/poisson.h:219: warning: convergence for pf not reached after 100 iterations
+  res: 4.59054 sum: 42.7073 nrelax: 100 tolerance: 3.24
+src/poisson.h:219: warning: convergence for pf not reached after 100 iterations
+  res: 4.61542 sum: 51.0007 nrelax: 100 tolerance: 3.24
+t= 10.344 | Aire= 7.82926e-01 | Pos_y= 1.00476e+01 | Vel_y= 8.53413e-01 | Re=  42.67 | Chi=  2.732 | T_b=  0.1693 | Pe=  76.81 | Nu=  0.322 | Vort=  20.29
+src/poisson.h:219: warning: convergence for pf not reached after 100 iterations
+  res: 4.56112 sum: 44.0728 nrelax: 100 tolerance: 3.24
+src/poisson.h:219: warning: convergence for pf not reached after 100 iterations
+  res: 4.52765 sum: 24.8325 nrelax: 100 tolerance: 3.24
+src/poisson.h:219: warning: convergence for pf not reached after 100 iterations
+  res: 4.60876 sum: 35.1192 nrelax: 100 tolerance: 3.24
+src/poisson.h:219: warning: convergence for pf not reached after 100 iterations
+  res: 4.49344 sum: 57.3011 nrelax: 100 tolerance: 3.24
+src/poisson.h:219: warning: convergence for pf not reached after 100 iterations
+  res: 4.3542 sum: 7.69078 nrelax: 100 tolerance: 3.24
+src/poisson.h:219: warning: convergence for pf not reached after 100 iterations
+  res: 4.31 sum: 1.76327 nrelax: 100 tolerance: 3.24
+src/poisson.h:219: warning: convergence for pf not reached after 100 iterations
+  res: 4.31949 sum: 14.3476 nrelax: 100 tolerance: 3.24
+src/poisson.h:219: warning: convergence for pf not reached after 100 iterations
+  res: 4.30242 sum: -14.4619 nrelax: 100 tolerance: 3.24
+src/poisson.h:219: warning: convergence for pf not reached after 100 iterations
+  res: 4.37103 sum: 25.537 nrelax: 100 tolerance: 3.24
+src/poisson.h:219: warning: convergence for pf not reached after 100 iterations
+  res: 4.33361 sum: -34.0299 nrelax: 100 tolerance: 3.24
+t= 10.456 | Aire= 7.82945e-01 | Pos_y= 1.01421e+01 | Vel_y= 8.51968e-01 | Re=  42.60 | Chi=  2.620 | T_b=  0.1670 | Pe=  76.68 | Nu=  0.303 | Vort=  20.05
+src/poisson.h:219: warning: convergence for pf not reached after 100 iterations
+  res: 4.21218 sum: 6.17435 nrelax: 100 tolerance: 3.24
+src/poisson.h:219: warning: convergence for pf not reached after 100 iterations
+  res: 4.21063 sum: 54.2718 nrelax: 100 tolerance: 3.24
+src/poisson.h:219: warning: convergence for pf not reached after 100 iterations
+  res: 4.16915 sum: 58.5589 nrelax: 100 tolerance: 3.24
+src/poisson.h:219: warning: convergence for pf not reached after 100 iterations
+  res: 4.15756 sum: 59.9195 nrelax: 100 tolerance: 3.24
+src/poisson.h:219: warning: convergence for pf not reached after 100 iterations
+  res: 4.12353 sum: 29.6796 nrelax: 100 tolerance: 3.24
+src/poisson.h:219: warning: convergence for pf not reached after 100 iterations
+  res: 4.1956 sum: 10.8931 nrelax: 100 tolerance: 3.24
+src/poisson.h:219: warning: convergence for pf not reached after 100 iterations
+  res: 4.04863 sum: 25.0815 nrelax: 100 tolerance: 3.24
+src/poisson.h:219: warning: convergence for pf not reached after 100 iterations
+  res: 3.97468 sum: 0.739235 nrelax: 100 tolerance: 3.24
+src/poisson.h:219: warning: convergence for pf not reached after 100 iterations
+  res: 3.89065 sum: 44.0851 nrelax: 100 tolerance: 3.24
+src/poisson.h:219: warning: convergence for pf not reached after 100 iterations
+  res: 3.84585 sum: 54.9739 nrelax: 100 tolerance: 3.24
+t= 10.567 | Aire= 7.82964e-01 | Pos_y= 1.02368e+01 | Vel_y= 8.51482e-01 | Re=  42.57 | Chi=  2.672 | T_b=  0.1646 | Pe=  76.63 | Nu=  0.304 | Vort=  23.41
+src/poisson.h:219: warning: convergence for pf not reached after 100 iterations
+  res: 3.77523 sum: 58.1718 nrelax: 100 tolerance: 3.24
+src/poisson.h:219: warning: convergence for pf not reached after 100 iterations
+  res: 3.65594 sum: 80.6805 nrelax: 100 tolerance: 3.24
+src/poisson.h:219: warning: convergence for pf not reached after 100 iterations
+  res: 3.43006 sum: 72.6052 nrelax: 100 tolerance: 3.24
+src/poisson.h:219: warning: convergence for pf not reached after 100 iterations
+  res: 3.42358 sum: 51.286 nrelax: 100 tolerance: 3.24
+src/poisson.h:219: warning: convergence for pf not reached after 100 iterations
+  res: 3.47847 sum: 45.3097 nrelax: 100 tolerance: 3.24
+src/poisson.h:219: warning: convergence for pf not reached after 100 iterations
+  res: 3.41799 sum: 61.7004 nrelax: 100 tolerance: 3.24
+src/poisson.h:219: warning: convergence for pf not reached after 100 iterations
+  res: 3.40428 sum: 65.6489 nrelax: 100 tolerance: 3.24
+src/poisson.h:219: warning: convergence for pf not reached after 100 iterations
+  res: 3.49324 sum: 67.5592 nrelax: 100 tolerance: 3.24
+src/poisson.h:219: warning: convergence for pf not reached after 100 iterations
+  res: 3.43048 sum: 105.084 nrelax: 100 tolerance: 3.24
+src/poisson.h:219: warning: convergence for pf not reached after 100 iterations
+  res: 3.40053 sum: 85.1259 nrelax: 100 tolerance: 3.24
+t= 10.678 | Aire= 7.82972e-01 | Pos_y= 1.03312e+01 | Vel_y= 8.53209e-01 | Re=  42.66 | Chi=  2.545 | T_b=  0.1625 | Pe=  76.79 | Nu=  0.305 | Vort=  21.73
+src/poisson.h:219: warning: convergence for pf not reached after 100 iterations
+  res: 3.36418 sum: 88.3614 nrelax: 100 tolerance: 3.24
+src/poisson.h:219: warning: convergence for pf not reached after 100 iterations
+  res: 3.32189 sum: 56.7647 nrelax: 100 tolerance: 3.24
+src/poisson.h:219: warning: convergence for pf not reached after 100 iterations
+  res: 3.30839 sum: 41.1086 nrelax: 100 tolerance: 3.24
+src/poisson.h:219: warning: convergence for pf not reached after 100 iterations
+  res: 3.30857 sum: 54.7236 nrelax: 100 tolerance: 3.24
+src/poisson.h:219: warning: convergence for pf not reached after 100 iterations
+  res: 3.27958 sum: 19.801 nrelax: 100 tolerance: 3.24
+t= 10.789 | Aire= 7.82986e-01 | Pos_y= 1.04261e+01 | Vel_y= 8.54511e-01 | Re=  42.73 | Chi=  2.577 | T_b=  0.1602 | Pe=  76.91 | Nu=  0.285 | Vort=  19.76
+t= 10.900 | Aire= 7.83011e-01 | Pos_y= 1.05211e+01 | Vel_y= 8.57141e-01 | Re=  42.86 | Chi=  2.467 | T_b=  0.1581 | Pe=  77.14 | Nu=  0.282 | Vort=  21.71
+t= 11.011 | Aire= 7.83032e-01 | Pos_y= 1.06163e+01 | Vel_y= 8.61099e-01 | Re=  43.05 | Chi=  2.437 | T_b=  0.1560 | Pe=  77.50 | Nu=  0.265 | Vort=  19.44
+t= 11.122 | Aire= 7.83049e-01 | Pos_y= 1.07124e+01 | Vel_y= 8.67477e-01 | Re=  43.37 | Chi=  2.383 | T_b=  0.1540 | Pe=  78.07 | Nu=  0.260 | Vort=  18.60
+t= 11.233 | Aire= 7.83050e-01 | Pos_y= 1.08089e+01 | Vel_y= 8.75727e-01 | Re=  43.79 | Chi=  2.310 | T_b=  0.1521 | Pe=  78.82 | Nu=  0.259 | Vort=  19.04
+t= 11.344 | Aire= 7.83077e-01 | Pos_y= 1.09069e+01 | Vel_y= 8.85292e-01 | Re=  44.26 | Chi=  2.263 | T_b=  0.1502 | Pe=  79.68 | Nu=  0.256 | Vort=  19.20
+t= 11.456 | Aire= 7.83104e-01 | Pos_y= 1.10055e+01 | Vel_y= 8.94718e-01 | Re=  44.74 | Chi=  2.245 | T_b=  0.1483 | Pe=  80.52 | Nu=  0.259 | Vort=  18.38
+t= 11.567 | Aire= 7.83129e-01 | Pos_y= 1.11055e+01 | Vel_y= 9.04548e-01 | Re=  45.23 | Chi=  2.197 | T_b=  0.1465 | Pe=  81.41 | Nu=  0.243 | Vort=  17.12
+t= 11.678 | Aire= 7.83150e-01 | Pos_y= 1.12063e+01 | Vel_y= 9.13224e-01 | Re=  45.66 | Chi=  2.229 | T_b=  0.1446 | Pe=  82.19 | Nu=  0.251 | Vort=  18.14
+t= 11.789 | Aire= 7.83170e-01 | Pos_y= 1.13081e+01 | Vel_y= 9.22815e-01 | Re=  46.14 | Chi=  2.147 | T_b=  0.1429 | Pe=  83.05 | Nu=  0.250 | Vort=  17.88
+t= 11.900 | Aire= 7.83178e-01 | Pos_y= 1.14111e+01 | Vel_y= 9.30101e-01 | Re=  46.51 | Chi=  2.159 | T_b=  0.1411 | Pe=  83.71 | Nu=  0.242 | Vort=  19.50
+t= 12.011 | Aire= 7.83207e-01 | Pos_y= 1.15144e+01 | Vel_y= 9.34835e-01 | Re=  46.74 | Chi=  2.236 | T_b=  0.1392 | Pe=  84.14 | Nu=  0.252 | Vort=  19.38
+t= 12.122 | Aire= 7.83225e-01 | Pos_y= 1.16182e+01 | Vel_y= 9.37284e-01 | Re=  46.86 | Chi=  2.184 | T_b=  0.1375 | Pe=  84.36 | Nu=  0.251 | Vort=  17.00
+t= 12.233 | Aire= 7.83246e-01 | Pos_y= 1.17224e+01 | Vel_y= 9.35727e-01 | Re=  46.79 | Chi=  2.232 | T_b=  0.1356 | Pe=  84.22 | Nu=  0.243 | Vort=  18.23
+t= 12.344 | Aire= 7.83262e-01 | Pos_y= 1.18259e+01 | Vel_y= 9.32845e-01 | Re=  46.64 | Chi=  2.358 | T_b=  0.1338 | Pe=  83.96 | Nu=  0.242 | Vort=  18.40
+t= 12.456 | Aire= 7.83280e-01 | Pos_y= 1.19291e+01 | Vel_y= 9.28613e-01 | Re=  46.43 | Chi=  2.347 | T_b=  0.1320 | Pe=  83.58 | Nu=  0.239 | Vort=  20.70
+t= 12.567 | Aire= 7.83313e-01 | Pos_y= 1.20319e+01 | Vel_y= 9.21531e-01 | Re=  46.08 | Chi=  2.422 | T_b=  0.1301 | Pe=  82.94 | Nu=  0.243 | Vort=  19.44
+t= 12.678 | Aire= 7.83338e-01 | Pos_y= 1.21337e+01 | Vel_y= 9.14020e-01 | Re=  45.70 | Chi=  2.464 | T_b=  0.1284 | Pe=  82.26 | Nu=  0.249 | Vort=  18.68
+t= 12.789 | Aire= 7.83366e-01 | Pos_y= 1.22347e+01 | Vel_y= 9.04684e-01 | Re=  45.23 | Chi=  2.601 | T_b=  0.1265 | Pe=  81.42 | Nu=  0.240 | Vort=  20.17
+t= 12.900 | Aire= 7.83386e-01 | Pos_y= 1.23344e+01 | Vel_y= 8.96397e-01 | Re=  44.82 | Chi=  2.606 | T_b=  0.1249 | Pe=  80.68 | Nu=  0.238 | Vort=  19.42
+t= 13.011 | Aire= 7.83402e-01 | Pos_y= 1.24338e+01 | Vel_y= 8.87711e-01 | Re=  44.39 | Chi=  2.648 | T_b=  0.1231 | Pe=  79.89 | Nu=  0.231 | Vort=  21.08
+t= 13.122 | Aire= 7.83422e-01 | Pos_y= 1.25315e+01 | Vel_y= 8.79752e-01 | Re=  43.99 | Chi=  2.717 | T_b=  0.1215 | Pe=  79.18 | Nu=  0.230 | Vort=  22.11
+t= 13.233 | Aire= 7.83439e-01 | Pos_y= 1.26291e+01 | Vel_y= 8.73325e-01 | Re=  43.67 | Chi=  2.648 | T_b=  0.1198 | Pe=  78.60 | Nu=  0.219 | Vort=  20.79
+t= 13.344 | Aire= 7.83454e-01 | Pos_y= 1.27254e+01 | Vel_y= 8.67592e-01 | Re=  43.38 | Chi=  2.751 | T_b=  0.1183 | Pe=  78.08 | Nu=  0.219 | Vort=  19.71
+t= 13.456 | Aire= 7.83462e-01 | Pos_y= 1.28218e+01 | Vel_y= 8.64766e-01 | Re=  43.24 | Chi=  2.607 | T_b=  0.1168 | Pe=  77.83 | Nu=  0.210 | Vort=  20.44
+t= 13.567 | Aire= 7.83464e-01 | Pos_y= 1.29174e+01 | Vel_y= 8.63287e-01 | Re=  43.16 | Chi=  2.660 | T_b=  0.1154 | Pe=  77.70 | Nu=  0.204 | Vort=  22.65
+t= 13.678 | Aire= 7.83481e-01 | Pos_y= 1.30136e+01 | Vel_y= 8.62597e-01 | Re=  43.13 | Chi=  2.489 | T_b=  0.1139 | Pe=  77.63 | Nu=  0.196 | Vort=  20.94
+t= 13.789 | Aire= 7.83498e-01 | Pos_y= 1.31092e+01 | Vel_y= 8.65031e-01 | Re=  43.25 | Chi=  2.486 | T_b=  0.1126 | Pe=  77.85 | Nu=  0.198 | Vort=  20.87
+t= 13.900 | Aire= 7.83516e-01 | Pos_y= 1.32056e+01 | Vel_y= 8.70294e-01 | Re=  43.51 | Chi=  2.344 | T_b=  0.1114 | Pe=  78.33 | Nu=  0.179 | Vort=  18.77
+t= 14.011 | Aire= 7.83528e-01 | Pos_y= 1.33026e+01 | Vel_y= 8.75785e-01 | Re=  43.79 | Chi=  2.292 | T_b=  0.1100 | Pe=  78.82 | Nu=  0.182 | Vort=  21.46
+t= 14.122 | Aire= 7.83541e-01 | Pos_y= 1.34001e+01 | Vel_y= 8.85354e-01 | Re=  44.27 | Chi=  2.233 | T_b=  0.1089 | Pe=  79.68 | Nu=  0.182 | Vort=  18.33
+t= 14.233 | Aire= 7.83570e-01 | Pos_y= 1.34990e+01 | Vel_y= 8.96262e-01 | Re=  44.81 | Chi=  2.109 | T_b=  0.1077 | Pe=  80.66 | Nu=  0.174 | Vort=  19.25
+t= 14.344 | Aire= 7.83584e-01 | Pos_y= 1.35992e+01 | Vel_y= 9.08405e-01 | Re=  45.42 | Chi=  2.067 | T_b=  0.1065 | Pe=  81.76 | Nu=  0.165 | Vort=  16.32
+t= 14.456 | Aire= 7.83593e-01 | Pos_y= 1.37007e+01 | Vel_y= 9.19640e-01 | Re=  45.98 | Chi=  1.980 | T_b=  0.1054 | Pe=  82.77 | Nu=  0.167 | Vort=  17.41
+t= 14.567 | Aire= 7.83607e-01 | Pos_y= 1.38034e+01 | Vel_y= 9.30153e-01 | Re=  46.51 | Chi=  1.972 | T_b=  0.1042 | Pe=  83.71 | Nu=  0.164 | Vort=  16.47
+t= 14.678 | Aire= 7.83629e-01 | Pos_y= 1.39069e+01 | Vel_y= 9.38438e-01 | Re=  46.92 | Chi=  1.920 | T_b=  0.1031 | Pe=  84.46 | Nu=  0.163 | Vort=  16.01
+t= 14.789 | Aire= 7.83658e-01 | Pos_y= 1.40115e+01 | Vel_y= 9.43713e-01 | Re=  47.19 | Chi=  1.894 | T_b=  0.1019 | Pe=  84.93 | Nu=  0.163 | Vort=  15.39
+t= 14.900 | Aire= 7.83682e-01 | Pos_y= 1.41163e+01 | Vel_y= 9.42974e-01 | Re=  47.15 | Chi=  1.921 | T_b=  0.1006 | Pe=  84.87 | Nu=  0.168 | Vort=  16.08
+t= 15.011 | Aire= 7.83705e-01 | Pos_y= 1.42206e+01 | Vel_y= 9.39453e-01 | Re=  46.97 | Chi=  1.908 | T_b=  0.0994 | Pe=  84.55 | Nu=  0.171 | Vort=  16.21
+t= 15.122 | Aire= 7.83731e-01 | Pos_y= 1.43243e+01 | Vel_y= 9.32304e-01 | Re=  46.62 | Chi=  1.886 | T_b=  0.0982 | Pe=  83.91 | Nu=  0.182 | Vort=  15.07
+t= 15.233 | Aire= 7.83751e-01 | Pos_y= 1.44273e+01 | Vel_y= 9.21846e-01 | Re=  46.09 | Chi=  1.929 | T_b=  0.0969 | Pe=  82.97 | Nu=  0.172 | Vort=  16.14
+t= 15.344 | Aire= 7.83769e-01 | Pos_y= 1.45288e+01 | Vel_y= 9.08918e-01 | Re=  45.45 | Chi=  1.919 | T_b=  0.0956 | Pe=  81.80 | Nu=  0.181 | Vort=  17.22
+t= 15.456 | Aire= 7.83792e-01 | Pos_y= 1.46291e+01 | Vel_y= 8.97400e-01 | Re=  44.87 | Chi=  1.940 | T_b=  0.0944 | Pe=  80.77 | Nu=  0.177 | Vort=  17.44
+t= 15.567 | Aire= 7.83810e-01 | Pos_y= 1.47277e+01 | Vel_y= 8.84937e-01 | Re=  44.25 | Chi=  1.922 | T_b=  0.0931 | Pe=  79.64 | Nu=  0.171 | Vort=  16.83
+t= 15.678 | Aire= 7.83819e-01 | Pos_y= 1.48254e+01 | Vel_y= 8.73694e-01 | Re=  43.68 | Chi=  1.897 | T_b=  0.0918 | Pe=  78.63 | Nu=  0.176 | Vort=  17.34
+t= 15.789 | Aire= 7.83835e-01 | Pos_y= 1.49216e+01 | Vel_y= 8.64737e-01 | Re=  43.24 | Chi=  1.913 | T_b=  0.0906 | Pe=  77.83 | Nu=  0.177 | Vort=  19.61
+t= 15.900 | Aire= 7.83858e-01 | Pos_y= 1.50171e+01 | Vel_y= 8.56701e-01 | Re=  42.84 | Chi=  1.872 | T_b=  0.0894 | Pe=  77.10 | Nu=  0.160 | Vort=  20.45
+t= 16.011 | Aire= 7.83859e-01 | Pos_y= 1.51118e+01 | Vel_y= 8.52450e-01 | Re=  42.62 | Chi=  1.860 | T_b=  0.0882 | Pe=  76.72 | Nu=  0.165 | Vort=  21.15
+t= 16.122 | Aire= 7.83870e-01 | Pos_y= 1.52061e+01 | Vel_y= 8.47454e-01 | Re=  42.37 | Chi=  1.821 | T_b=  0.0870 | Pe=  76.27 | Nu=  0.162 | Vort=  21.78
+t= 16.233 | Aire= 7.83881e-01 | Pos_y= 1.53000e+01 | Vel_y= 8.47736e-01 | Re=  42.39 | Chi=  1.790 | T_b=  0.0860 | Pe=  76.30 | Nu=  0.155 | Vort=  22.67
+t= 16.344 | Aire= 7.83898e-01 | Pos_y= 1.53940e+01 | Vel_y= 8.44936e-01 | Re=  42.25 | Chi=  1.760 | T_b=  0.0849 | Pe=  76.04 | Nu=  0.145 | Vort=  22.82
+t= 16.456 | Aire= 7.83909e-01 | Pos_y= 1.54877e+01 | Vel_y= 8.49169e-01 | Re=  42.46 | Chi=  1.733 | T_b=  0.0840 | Pe=  76.43 | Nu=  0.145 | Vort=  29.15
+t= 16.567 | Aire= 7.83917e-01 | Pos_y= 1.55820e+01 | Vel_y= 8.49313e-01 | Re=  42.47 | Chi=  1.677 | T_b=  0.0830 | Pe=  76.44 | Nu=  0.139 | Vort=  22.80
+t= 16.678 | Aire= 7.83923e-01 | Pos_y= 1.56764e+01 | Vel_y= 8.53288e-01 | Re=  42.66 | Chi=  1.676 | T_b=  0.0821 | Pe=  76.80 | Nu=  0.140 | Vort=  26.26
+t= 16.789 | Aire= 7.83943e-01 | Pos_y= 1.57713e+01 | Vel_y= 8.57690e-01 | Re=  42.88 | Chi=  1.638 | T_b=  0.0813 | Pe=  77.19 | Nu=  0.131 | Vort=  27.81
+t= 16.900 | Aire= 7.83957e-01 | Pos_y= 1.58668e+01 | Vel_y= 8.61673e-01 | Re=  43.08 | Chi=  1.630 | T_b=  0.0805 | Pe=  77.55 | Nu=  0.132 | Vort=  30.21
+t= 17.011 | Aire= 7.83975e-01 | Pos_y= 1.59625e+01 | Vel_y= 8.65296e-01 | Re=  43.26 | Chi=  1.591 | T_b=  0.0797 | Pe=  77.88 | Nu=  0.123 | Vort=  28.96
+t= 17.122 | Aire= 7.83982e-01 | Pos_y= 1.60587e+01 | Vel_y= 8.66880e-01 | Re=  43.34 | Chi=  1.584 | T_b=  0.0789 | Pe=  78.02 | Nu=  0.125 | Vort=  26.00
+t= 17.233 | Aire= 7.84021e-01 | Pos_y= 1.61552e+01 | Vel_y= 8.71950e-01 | Re=  43.60 | Chi=  1.577 | T_b=  0.0781 | Pe=  78.48 | Nu=  0.114 | Vort=  26.13
+t= 17.344 | Aire= 7.84048e-01 | Pos_y= 1.62524e+01 | Vel_y= 8.75749e-01 | Re=  43.79 | Chi=  1.595 | T_b=  0.0774 | Pe=  78.82 | Nu=  0.118 | Vort=  23.20
+t= 17.456 | Aire= 7.84071e-01 | Pos_y= 1.63502e+01 | Vel_y= 8.82512e-01 | Re=  44.13 | Chi=  1.590 | T_b=  0.0766 | Pe=  79.43 | Nu=  0.113 | Vort=  20.85
+t= 17.567 | Aire= 7.84078e-01 | Pos_y= 1.64485e+01 | Vel_y= 8.88585e-01 | Re=  44.43 | Chi=  1.629 | T_b=  0.0759 | Pe=  79.97 | Nu=  0.104 | Vort=  23.99
+t= 17.678 | Aire= 7.84075e-01 | Pos_y= 1.65480e+01 | Vel_y= 8.93928e-01 | Re=  44.70 | Chi=  1.630 | T_b=  0.0751 | Pe=  80.45 | Nu=  0.103 | Vort=  27.03
+t= 17.789 | Aire= 7.84076e-01 | Pos_y= 1.66478e+01 | Vel_y= 9.00794e-01 | Re=  45.04 | Chi=  1.674 | T_b=  0.0744 | Pe=  81.07 | Nu=  0.109 | Vort=  23.08
+t= 17.900 | Aire= 7.84074e-01 | Pos_y= 1.67478e+01 | Vel_y= 9.00916e-01 | Re=  45.05 | Chi=  1.726 | T_b=  0.0736 | Pe=  81.08 | Nu=  0.109 | Vort=  22.27
+t= 18.012 | Aire= 7.84075e-01 | Pos_y= 1.68495e+01 | Vel_y= 9.05320e-01 | Re=  45.27 | Chi=  1.743 | T_b=  0.0729 | Pe=  81.48 | Nu=  0.111 | Vort=  21.58
+t= 18.137 | Aire= 7.84076e-01 | Pos_y= 1.69626e+01 | Vel_y= 9.09418e-01 | Re=  45.47 | Chi=  1.811 | T_b=  0.0720 | Pe=  81.85 | Nu=  0.117 | Vort=  20.53
+t= 18.262 | Aire= 7.84078e-01 | Pos_y= 1.70761e+01 | Vel_y= 9.13321e-01 | Re=  45.67 | Chi=  1.781 | T_b=  0.0712 | Pe=  82.20 | Nu=  0.115 | Vort=  19.31
+t= 18.387 | Aire= 7.84077e-01 | Pos_y= 1.71900e+01 | Vel_y= 9.11623e-01 | Re=  45.58 | Chi=  1.811 | T_b=  0.0703 | Pe=  82.05 | Nu=  0.111 | Vort=  17.82
+t= 18.511 | Aire= 7.84080e-01 | Pos_y= 1.73032e+01 | Vel_y= 9.06629e-01 | Re=  45.33 | Chi=  1.849 | T_b=  0.0694 | Pe=  81.60 | Nu=  0.117 | Vort=  18.17
+t= 18.636 | Aire= 7.84080e-01 | Pos_y= 1.74155e+01 | Vel_y= 8.97081e-01 | Re=  44.85 | Chi=  1.876 | T_b=  0.0685 | Pe=  80.74 | Nu=  0.119 | Vort=  18.93
+t= 18.761 | Aire= 7.84080e-01 | Pos_y= 1.75265e+01 | Vel_y= 8.84887e-01 | Re=  44.24 | Chi=  1.799 | T_b=  0.0677 | Pe=  79.64 | Nu=  0.122 | Vort=  21.33
+t= 18.886 | Aire= 7.84081e-01 | Pos_y= 1.76359e+01 | Vel_y= 8.66742e-01 | Re=  43.34 | Chi=  1.733 | T_b=  0.0667 | Pe=  78.01 | Nu=  0.116 | Vort=  18.63
+t= 19.010 | Aire= 7.84073e-01 | Pos_y= 1.77427e+01 | Vel_y= 8.48013e-01 | Re=  42.40 | Chi=  1.752 | T_b=  0.0658 | Pe=  76.32 | Nu=  0.116 | Vort=  19.96
+t= 19.135 | Aire= 7.84076e-01 | Pos_y= 1.78473e+01 | Vel_y= 8.28203e-01 | Re=  41.41 | Chi=  1.632 | T_b=  0.0648 | Pe=  74.54 | Nu=  0.114 | Vort=  18.60
+t= 19.260 | Aire= 7.84091e-01 | Pos_y= 1.79493e+01 | Vel_y= 8.10069e-01 | Re=  40.50 | Chi=  1.593 | T_b=  0.0639 | Pe=  72.91 | Nu=  0.116 | Vort=  18.08
+src/poisson.h:219: warning: convergence for pf not reached after 100 iterations
+  res: 3.58945 sum: 223.337 nrelax: 100 tolerance: 2.57102
+src/poisson.h:219: warning: convergence for pf not reached after 100 iterations
+  res: 3.64103 sum: 242.459 nrelax: 100 tolerance: 2.57102
+t= 19.385 | Aire= 7.84120e-01 | Pos_y= 1.80492e+01 | Vel_y= 7.91445e-01 | Re=  39.57 | Chi=  1.492 | T_b=  0.0629 | Pe=  71.23 | Nu=  0.116 | Vort=  17.05
+src/poisson.h:219: warning: convergence for pf not reached after 100 iterations
+  res: 2.59099 sum: 243.628 nrelax: 100 tolerance: 2.57102
+src/poisson.h:219: warning: convergence for pf not reached after 100 iterations
+  res: 2.58145 sum: 217.039 nrelax: 100 tolerance: 2.57102
+src/poisson.h:219: warning: convergence for pf not reached after 100 iterations
+  res: 2.59666 sum: 267.989 nrelax: 100 tolerance: 2.57102
+src/poisson.h:219: warning: convergence for pf not reached after 100 iterations
+  res: 2.62724 sum: 285.046 nrelax: 100 tolerance: 2.57102
+src/poisson.h:219: warning: convergence for pf not reached after 100 iterations
+  res: 2.67053 sum: 323.447 nrelax: 100 tolerance: 2.57102
+src/poisson.h:219: warning: convergence for pf not reached after 100 iterations
+  res: 2.64616 sum: 302.973 nrelax: 100 tolerance: 2.57102
+src/poisson.h:219: warning: convergence for pf not reached after 100 iterations
+  res: 4.04151 sum: 261.802 nrelax: 100 tolerance: 2.57102
+src/poisson.h:219: warning: convergence for pf not reached after 100 iterations
+  res: 2.75352 sum: 254.218 nrelax: 100 tolerance: 2.57102
+src/poisson.h:219: warning: convergence for pf not reached after 100 iterations
+  res: 2.93196 sum: 243.061 nrelax: 100 tolerance: 2.57102
+t= 19.509 | Aire= 7.84153e-01 | Pos_y= 1.81465e+01 | Vel_y= 7.74389e-01 | Re=  38.72 | Chi=  1.422 | T_b=  0.0620 | Pe=  69.70 | Nu=  0.116 | Vort=  16.87
+src/poisson.h:219: warning: convergence for pf not reached after 100 iterations
+  res: 2.84785 sum: 233.71 nrelax: 100 tolerance: 2.57102
+src/poisson.h:219: warning: convergence for pf not reached after 100 iterations
+  res: 4.20631 sum: 234.745 nrelax: 100 tolerance: 2.57102
+src/poisson.h:219: warning: convergence for pf not reached after 100 iterations
+  res: 2.7962 sum: 214.08 nrelax: 100 tolerance: 2.57102
+src/poisson.h:219: warning: convergence for pf not reached after 100 iterations
+  res: 4.42921 sum: 179.71 nrelax: 100 tolerance: 2.57102
+src/poisson.h:219: warning: convergence for pf not reached after 100 iterations
+  res: 2.87378 sum: 199.09 nrelax: 100 tolerance: 2.57102
+src/poisson.h:219: warning: convergence for pf not reached after 100 iterations
+  res: 4.4141 sum: 258.948 nrelax: 100 tolerance: 2.57102
+src/poisson.h:219: warning: convergence for pf not reached after 100 iterations
+  res: 2.92429 sum: 271.237 nrelax: 100 tolerance: 2.57102
+src/poisson.h:219: warning: convergence for pf not reached after 100 iterations
+  res: 3.97793 sum: 208.389 nrelax: 100 tolerance: 2.57102
+src/poisson.h:219: warning: convergence for pf not reached after 100 iterations
+  res: 2.94845 sum: 255.973 nrelax: 100 tolerance: 2.57102
+src/poisson.h:219: warning: convergence for pf not reached after 100 iterations
+  res: 2.98551 sum: 218.666 nrelax: 100 tolerance: 2.57102
+t= 19.634 | Aire= 7.84190e-01 | Pos_y= 1.82421e+01 | Vel_y= 7.57364e-01 | Re=  37.87 | Chi=  1.365 | T_b=  0.0610 | Pe=  68.16 | Nu=  0.117 | Vort=  15.74
+src/poisson.h:219: warning: convergence for pf not reached after 100 iterations
+  res: 4.45023 sum: 239.467 nrelax: 100 tolerance: 2.57102
+src/poisson.h:219: warning: convergence for pf not reached after 100 iterations
+  res: 3.10209 sum: 261.842 nrelax: 100 tolerance: 2.57102
+src/poisson.h:219: warning: convergence for pf not reached after 100 iterations
+  res: 4.65074 sum: 276.059 nrelax: 100 tolerance: 2.57102
+src/poisson.h:219: warning: convergence for pf not reached after 100 iterations
+  res: 3.12075 sum: 275.153 nrelax: 100 tolerance: 2.57102
+src/poisson.h:219: warning: convergence for pf not reached after 100 iterations
+  res: 3.13928 sum: 338.34 nrelax: 100 tolerance: 2.57102
+src/poisson.h:219: warning: convergence for pf not reached after 100 iterations
+  res: 3.16454 sum: 357.075 nrelax: 100 tolerance: 2.57102
+src/poisson.h:219: warning: convergence for pf not reached after 100 iterations
+  res: 3.18325 sum: 374.872 nrelax: 100 tolerance: 2.57102
+src/poisson.h:219: warning: convergence for pf not reached after 100 iterations
+  res: 3.16635 sum: 360.334 nrelax: 100 tolerance: 2.57102
+src/poisson.h:219: warning: convergence for pf not reached after 100 iterations
+  res: 4.64203 sum: 358.524 nrelax: 100 tolerance: 2.57102
+src/poisson.h:219: warning: convergence for pf not reached after 100 iterations
+  res: 4.68489 sum: 343.517 nrelax: 100 tolerance: 2.57102
+t= 19.759 | Aire= 7.84201e-01 | Pos_y= 1.83355e+01 | Vel_y= 7.41964e-01 | Re=  37.10 | Chi=  1.284 | T_b=  0.0601 | Pe=  66.78 | Nu=  0.112 | Vort=  14.37
+src/poisson.h:219: warning: convergence for pf not reached after 100 iterations
+  res: 4.80714 sum: 419.271 nrelax: 100 tolerance: 2.57102
+src/poisson.h:219: warning: convergence for pf not reached after 100 iterations
+  res: 4.91624 sum: 353.027 nrelax: 100 tolerance: 2.57102
+src/poisson.h:219: warning: convergence for pf not reached after 100 iterations
+  res: 3.22522 sum: 330.868 nrelax: 100 tolerance: 2.57102
+src/poisson.h:219: warning: convergence for pf not reached after 100 iterations
+  res: 4.92658 sum: 291.349 nrelax: 100 tolerance: 2.57102
+src/poisson.h:219: warning: convergence for pf not reached after 100 iterations
+  res: 4.75454 sum: 355.653 nrelax: 100 tolerance: 2.57102
+src/poisson.h:219: warning: convergence for pf not reached after 100 iterations
+  res: 5.03077 sum: 325.519 nrelax: 100 tolerance: 2.57102
+src/poisson.h:219: warning: convergence for pf not reached after 100 iterations
+  res: 3.17848 sum: 364.617 nrelax: 100 tolerance: 2.57102
+src/poisson.h:219: warning: convergence for pf not reached after 100 iterations
+  res: 4.7174 sum: 306.984 nrelax: 100 tolerance: 2.57102
+src/poisson.h:219: warning: convergence for pf not reached after 100 iterations
+  res: 3.0313 sum: 328.269 nrelax: 100 tolerance: 2.57102
+src/poisson.h:219: warning: convergence for pf not reached after 100 iterations
+  res: 4.55553 sum: 340.368 nrelax: 100 tolerance: 2.57102
+t= 19.883 | Aire= 7.84217e-01 | Pos_y= 1.84265e+01 | Vel_y= 7.24679e-01 | Re=  36.23 | Chi=  1.206 | T_b=  0.0591 | Pe=  65.22 | Nu=  0.115 | Vort=  15.69
+src/poisson.h:219: warning: convergence for pf not reached after 100 iterations
+  res: 3.06244 sum: 368.339 nrelax: 100 tolerance: 2.57102
+src/poisson.h:219: warning: convergence for pf not reached after 100 iterations
+  res: 4.60743 sum: 309.915 nrelax: 100 tolerance: 2.57102
+src/poisson.h:219: warning: convergence for pf not reached after 100 iterations
+  res: 3.16039 sum: 309.468 nrelax: 100 tolerance: 2.57102
+src/poisson.h:219: warning: convergence for pf not reached after 100 iterations
+  res: 3.21692 sum: 301.512 nrelax: 100 tolerance: 2.57102
+src/poisson.h:219: warning: convergence for pf not reached after 100 iterations
+  res: 3.26149 sum: 318.861 nrelax: 100 tolerance: 2.57102
+src/poisson.h:219: warning: convergence for pf not reached after 100 iterations
+  res: 3.26969 sum: 291.471 nrelax: 100 tolerance: 2.57102
+src/poisson.h:219: warning: convergence for pf not reached after 100 iterations
+  res: 3.25994 sum: 272.713 nrelax: 100 tolerance: 2.57102
+src/poisson.h:219: warning: convergence for pf not reached after 100 iterations
+  res: 3.33782 sum: 276.258 nrelax: 100 tolerance: 2.57102
+src/poisson.h:219: warning: convergence for pf not reached after 100 iterations
+  res: 3.40378 sum: 308.127 nrelax: 100 tolerance: 2.57102
+src/poisson.h:219: warning: convergence for pf not reached after 100 iterations
+  res: 3.46177 sum: 323.711 nrelax: 100 tolerance: 2.57102
+src/poisson.h:219: warning: convergence for pf not reached after 100 iterations
+  res: 3.54677 sum: 308.239 nrelax: 100 tolerance: 2.57102
