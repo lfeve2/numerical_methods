@@ -33,7 +33,7 @@
 \maketitle
 
 \begin{abstract}
-This document goes through the 17 figures produced by
+This document goes through the 20 figures produced by
 \code{level4/run_and_plot_level4.py} for the Level 4 solver (rising vapour
 bubble with interfacial condensation, 2D planar). For each figure it gives:
 what is plotted and how it is computed, what it is for, the theory or
@@ -84,11 +84,13 @@ Case & $Ga$ & $Bo$ & $Ja$ & $Cl$ & recoil & used in\\
 \code{Cl_zero}, \code{Cl_high} & 50 & 4 & 0.6 & 0, 0.10 & on & fig07, 08\\
 \code{Ga_low}, \code{Ga_high} & 30, 80 & 4 & 0.6 & 0.02 & on & fig09, 11\\
 \code{recoil_off} & 50 & 4 & 0.6 & 0.02 & off & fig12\\
+\code{Ja_04}, \code{Ja_08} & 50 & 4 & 0.4, 0.8 & 0.02 & on & fig15, 17\\
+\code{Ga_10} \ldots\ \code{Ga_100} & 10, 20, 40, 60, 70, 90, 100 & 4 & 0.6 & 0.02 & on & fig16\\
 \code{ref_L9} \ldots\ \code{ref_L12} & 50 & 4 & 0.6 & 0.02 & on & conv01--03\\
 \bottomrule
 \end{tabular}
 \end{center}
-All 13 runs reached total collapse ($A_b/A_0<0.5\%$) with no NaN and no solver warning.
+All 22 runs reached total collapse ($A_b/A_0<0.5\%$) with no NaN and no solver warning.
 
 \subsection{Summary of the results (\code{output/case_summary.csv})}
 \begin{center}
@@ -471,11 +473,25 @@ t_c\propto\sqrt{Ga}.
 \end{equation*}
 \see $t_c=2.96,\ 3.97,\ 5.25$. Prediction from the reference: $3.97\sqrt{30/50}=3.07$
 and $3.97\sqrt{80/50}=5.02$, i.e.\ within 4\% of the simulations.
-\verdict{Yes, and quantitatively consistent with boundary-layer (Levich) scaling.}
-\caveat The remaining difference comes from the velocity: $Ga=80$ rises faster
-(max 1.13) and $Ga=30$ slower (0.81), which the scaling with $U\sim1$ ignores.
-To separate viscosity and diffusivity one would vary $Pr$ at fixed $Pe$.
-\slide Essential: a simple, verified scaling, and it answers the remark on the $Ga$ coupling.
+With the full sweep run for fig16 ($Ga=10$ to 100):
+\begin{center}
+\begin{tabular}{lcccccccccc}
+\toprule
+$Ga$ & 10 & 20 & 30 & 40 & 50 & 60 & 70 & 80 & 90 & 100\\
+\midrule
+$t_c$ & 1.28 & 2.30 & 2.96 & 3.49 & 3.97 & 4.42 & 4.84 & 5.25 & 5.64 & 6.03\\
+\bottomrule
+\end{tabular}
+\end{center}
+the local exponent of $t_c\propto Ga^n$ is $n\approx0.76$ between 10 and 30 and
+$n\approx0.59$ between 30 and 100.
+\verdict{Yes in trend; the $\sqrt{Ga}$ law is a good approximation around the reference, not an exact law.}
+\caveat The exponent lies between the pure-conduction limit ($t_c\propto R_0^2/(Ja\,\alpha_l)\propto Ga$,
+reached when the bubble hardly moves: at $Ga=10$ it rises at only 0.35) and the
+boundary-layer limit at fixed velocity ($\sqrt{Ga}$). The velocity also changes
+with $Ga$ (max 0.35 at $Ga=10$, 1.21 at $Ga=100$). See fig16 for the same data
+plotted against the P\'eclet number. To separate viscosity and diffusivity one would vary $Pr$ at fixed $Pe$.
+\slide Essential: it answers the remark on the $Ga$ coupling. Show it with fig16.
 
 %=====================================================================
 \section{Recoil pressure (fig12)}
@@ -523,6 +539,124 @@ $Cl\times0.1=0.002$ at $Cl=0.02$ (0.2\%), and by 1\% at $Cl=0.10$. The jump at $
 of the black curve is the first-log artefact.
 \slide Backup slide (justification of a modelling choice).
 
+\newpage
+%=====================================================================
+\section{Comparison with the literature and with Level 3 (fig15--fig17)}
+%=====================================================================
+These three plots repeat the comparisons of the first presentation (slides
+18--19: Plesset--Zwick and Florschuetz--Chao) with the Level 4 model, and put
+Level 3 and Level 4 on the same axes. They need the extra cases $Ja=0.4$, 0.8 and
+$Ga=10$--100, which match the Level 3 campaign. The Level 3 data are the
+original logs of \code{level3/output/doe_lvl3_logs/} (LEVEL 9).
+
+\subsection{fig15 -- early shrinkage and the Plesset--Zwick law}
+\plot{fig15_radius_early_plesset_zwick.png}
+\what $R_{eq}/R_0$ for $0\le t\le1$ for $Ja=0.2$, 0.4, 0.6, 0.8, 1.5 at $Ga=50$
+(solid), with the Plesset--Zwick law of the same colour (dashed). It is the
+Level 4 version of \code{level3_radius_history_zoomed.png}.
+\why Tests the first stage of the collapse, when heat is removed by conduction
+only, against the classical analytical solution.
+\theory Plesset and Zwick (1954): for a thin thermal layer, conduction gives
+$R=R_0-(2/\sqrt\pi)\,Ja\sqrt{\alpha_lt}$ (slide 18 of the first presentation).
+Our liquid starts with an erfc layer of thickness $\delta_0=0.1$, i.e.\ the
+Plesset--Zwick profile at the age $t_0=\delta_0^2/(4\alpha_l)=0.125$. The law is
+therefore drawn shifted in time:
+\begin{equation*}
+\frac{R}{R_0}=1-\frac{2}{\sqrt\pi}\,\frac{Ja}{R_0}\left(\sqrt{\alpha_l(t+t_0)}-\sqrt{\alpha_lt_0}\right).
+\end{equation*}
+\see Ratio of the simulated radius loss to the Plesset--Zwick loss:
+\begin{center}
+\begin{tabular}{lcccc}
+\toprule
+& $t=0.05$ & $t=0.1$ & $t=0.3$ & $t=1$\\
+\midrule
+$Ja=0.2$ & 1.24 & 1.30 & 1.39 & 1.53\\
+$Ja=0.6$ & 1.21 & 1.27 & 1.37 & 1.51\\
+$Ja=0.8$ & 1.20 & 1.27 & 1.35 & 1.49\\
+\bottomrule
+\end{tabular}
+\end{center}
+Two results. (1) The ratio is the same for every $Ja$ (within 3\%): the
+early shrinkage is proportional to $Ja$, exactly as Plesset--Zwick predicts.
+(2) The simulation condenses 20\% faster than the planar law at the very
+start and 50\% faster at $t=1$.
+\verdict{Yes: right scaling with $Ja$ and right order of magnitude; the excess is expected.}
+\caveat The Plesset--Zwick law is a planar, motionless, thin-layer limit. The
+initial 20\% excess is consistent with curvature (heat conduction around a
+circle is more efficient than through a plane, by a term of order $\sqrt{\alpha_l t}/R$)
+and with the inflow towards the bubble, which compresses the thermal layer.
+The growth of the excess with time is convection: the bubble already rises at
+$U\approx0.2$ at $t=0.2$. So in Level 4 the purely diffusive stage is short ($t\lesssim0.1$).
+\slide Recommended: it is the direct Level 4 counterpart of slide 19 (left).
+
+\subsection{fig16 -- convective lifetime (Florschuetz--Chao scaling)}
+\plot{fig16_convective_lifetime.png}
+\what Collapse time divided by $Ga$ against the mean P\'eclet number over the
+lifetime, log--log, at $Ja=0.6$, $Ga=10$ to 100. Black: Level 4 (LEVEL 11). Red:
+Level 3 (LEVEL 9, original logs). Thin solid lines: power-law fits. Dotted lines:
+slope $-1/2$. It is the Level 4 version of \code{level3_convective_lifetime.png}
+(slide 19, right), with the same definitions: $t_c$ at $A_b/A_0<5\%$,
+$\overline{Pe}=\overline{U_b}\,Ga\,Pr$ (velocity time-averaged over the lifetime, length $D$).
+\why Tests the convection-controlled collapse law with the Level 3 methodology.
+\theory Florschuetz and Chao (1965): with a boundary-layer heat flux
+($Nu\propto Pe^{1/2}$), $t_c\propto R_0^2/(\alpha_l\,Ja\,Pe^{1/2})$. With
+$\alpha_l=1/(Ga\,Pr)$: $t_c/Ga\propto Pe^{-1/2}$.
+\see
+\begin{itemize}[leftmargin=*]
+\item Level 4: fitted slope $-0.23$ over the whole range, $-0.33$ for $Pe>30$; at low
+  $Pe$ (2--10) the curve is almost flat (slope $-0.08$).
+\item Level 3: same shape, slopes $-0.20$ and $-0.30$; but collapse times about
+  twice as long (7.34 against 3.97 at $Ga=50$).
+\item Both steepen as $Pe$ increases, i.e.\ they tend towards the $-1/2$ regime, without reaching it for $Pe\le90$.
+\end{itemize}
+\verdict{Partly: the trend is right (steeper at higher $Pe$), the asymptotic $-1/2$ is not reached in this range. This is also true of Level 3; slide 19 did not quantify the slope.}
+\caveat Reasons why the slope is weaker than $-1/2$:
+(1) at moderate $Pe$ conduction still contributes, $Nu\approx Nu_0+c\,Pe^{1/2}$,
+which flattens the curve at low $Pe$ (at $Ga=10$ the bubble barely moves);
+(2) $Pe$ changes a lot during the collapse (the bubble accelerates, then shrinks),
+and a single mean value compresses this;
+(3) $\overline{Pe}$ uses $D$ and not the shrinking $D_{eq}$.
+The instantaneous test of the same physics, fig11 ($Nu$ against $Pe$ based on
+$D_{eq}$), does follow the $Pe^{1/2}$ slope. The two plots should be shown together.
+\slide Recommended, with fig11: same methodology as the first presentation, honest about the slope.
+
+\subsection{fig17 -- Level 3 against Level 4}
+\plot{fig17_level3_vs_level4.png}
+\what $R_{eq}/R_0(t)$ at $Ga=50$, $Bo=4$ for $Ja=0.2$, 0.4, 0.6, 0.8: Level 4 at LEVEL 11 (solid),
+Level 3 (dashed, LEVEL 9, original logs), and Level 4 at LEVEL 9 for $Ja=0.6$ (dotted).
+\why Shows what the new model changes on the main observable, at the same parameters.
+The LEVEL 9 Level 4 curve separates the effect of the model from the effect of the resolution.
+\see
+\begin{center}
+\begin{tabular}{lcccc}
+\toprule
+& $Ja=0.2$ & $Ja=0.4$ & $Ja=0.6$ & $Ja=0.8$\\
+\midrule
+$t_c$ Level 3 & $>20$ (not collapsed) & 10.57 & 7.34 & 5.79\\
+$t_c$ Level 4 & 13.55 & 6.17 & 3.97 & 2.93\\
+$Ja\,t_c$ Level 3 & -- & 4.23 & 4.41 & 4.63\\
+$Ja\,t_c$ Level 4 & 2.71 & 2.47 & 2.38 & 2.34\\
+\bottomrule
+\end{tabular}
+\end{center}
+\begin{itemize}[leftmargin=*]
+\item Level 4 collapses about twice as fast as Level 3.
+\item This is not a resolution effect: Level 4 at LEVEL 9 gives $t_c=4.57$ for $Ja=0.6$, close to LEVEL 11 (3.97) and far from Level 3 (7.34).
+\item Level 3 bubbles stall at $R/R_0\approx0.05$--0.1 and never disappear completely
+  (flat dashed tails); the $Ja=0.2$ case is still at $R/R_0=0.24$ at $t=20$. All Level 4 bubbles collapse completely.
+\end{itemize}
+\verdict{Yes, and it shows that Level 4 is better behaved than Level 3.}
+\caveat Why Level 3 was slower and stalled: its interface gradient was a centred
+difference at the cell centre, across the interface, with the vapour cell at
+$T=1$ inside the stencil (it under-estimates a gradient that is resolved by only
+a few cells); its initial temperature was a sharp step; the phase change was
+switched off below a threshold $|\partial_nT|<10^{-3}$ and only acted on
+mixed cells, which is why small bubbles stall. Level 4 measures the gradient from
+the reconstructed interface with a second-order formula, conserves mass exactly
+(fig13) and converges with the mesh (conv01). ``Better'' here means more consistent
+and mesh-converged; there is no experiment in 2D to say which one is closer to reality.
+\slide Recommended: a direct answer to ``what did Level 4 improve?''.
+
 %=====================================================================
 \section{Overall assessment}
 %=====================================================================
@@ -535,7 +669,10 @@ Plot & Main message & Presentation\\
 conv01 (+02, 03) & monotone convergence; LEVEL 11: trajectory and velocity converged, $t_c$ within 5--7\% & essential (validation)\\
 fig13 & mass balance exact (0.1\%), source to $10^{-15}$ & essential (validation)\\
 fig01 & $t_c\propto1/Ja$ ($Ja\,t_c\approx2.3$--2.7) & essential\\
-fig09 & $t_c\propto\sqrt{Ga}$ (within 4\%) & essential\\
+fig09 & $t_c$ grows like $Ga^{0.6}$ ($\sqrt{Ga}$ within 4\% around the reference) & essential\\
+fig15 & early shrinkage $\propto Ja$ as Plesset--Zwick, 20--50\% faster (curvature, convection) & recommended (literature)\\
+fig16 & Florschuetz--Chao trend, slope $-0.33$ at $Pe>30$ (not yet $-1/2$) & recommended (literature)\\
+fig17 & Level 4 twice faster than Level 3, full collapse, not a resolution effect & recommended\\
 fig07 + fig08 & height and Kelvin effects on $T_{sat}$ & essential (new physics)\\
 fig11 & $Nu\propto Pe^{1/2}$, 20--30\% below Levich & recommended (literature)\\
 fig04 & non-quasi-steady rise at high $Ja$ & recommended\\
@@ -549,8 +686,9 @@ fig14 & closure validated & backup\\
 \end{center}
 
 \paragraph{Everything coherent?} Yes. All trends have the expected sign and
-three of them are quantitatively verified against simple theory: $t_c\propto1/Ja$,
-$t_c\propto\sqrt{Ga}$, $Nu\propto Pe^{1/2}$. The mass balance is exact. The points
+several are quantitatively compared with theory and literature: $t_c\propto1/Ja$,
+$Nu\propto Pe^{1/2}$ (Levich), early shrinkage $\propto Ja$ (Plesset--Zwick), and
+the convective lifetime trend (Florschuetz--Chao, slope weaker than $-1/2$ in our $Pe$ range, as in Level 3). The mass balance is exact. The points
 to state honestly are:
 \begin{enumerate}[leftmargin=*]
 \item the collapse time carries a numerical uncertainty of about 5--7\% at LEVEL 11 (slow convergence of the condensation rate);

@@ -675,6 +675,8 @@ Name & $Ga$ & $Bo$ & $Pr$ & $Ja$ & $Cl$ & recoil\\
 \code{Ga_low} & 30 & 4 & 1 & 0.6 & 0.02 & 1\\
 \code{Ga_high} & 80 & 4 & 1 & 0.6 & 0.02 & 1\\
 \code{recoil_off} & 50 & 4 & 1 & 0.6 & 0.02 & 0\\
+\code{Ja_04}, \code{Ja_08} & 50 & 4 & 1 & 0.4, 0.8 & 0.02 & 1\\
+\code{Ga_10} \ldots\ \code{Ga_100} & 10--100 & 4 & 1 & 0.6 & 0.02 & 1\\
 \bottomrule
 \end{tabular}
 \end{center}
@@ -725,6 +727,9 @@ File & Content\\
 \code{fig12_recoil} & $R_{eq}/R_0(t)$, recoil on/off\\
 \code{fig13_mass_balance} & measured $\dd A_b/\dd t$ vs $(1/\rho_v)\oint\md\dd l$, $Ja$ sweep\\
 \code{fig14_vapour_pressure_check} & closure $p_v$ vs solver \code{p_vnum}, ref\\
+\code{fig15_radius_early_plesset_zwick} & $R_{eq}/R_0$ for $t\le1$, $Ja=0.2$--1.5, with the time-shifted Plesset--Zwick law\\
+\code{fig16_convective_lifetime} & $t_c/Ga$ vs mean $Pe$, $Ga=10$--100, Level 3 and Level 4, fitted slopes (also \code{output/lifetime_comparison.csv})\\
+\code{fig17_level3_vs_level4} & $R_{eq}/R_0(t)$, Level 3 vs Level 4, $Ja=0.2$--0.8\\
 \bottomrule
 \end{tabularx}
 \end{center}
@@ -758,7 +763,7 @@ LEVEL & cells/$D$ & $t_c$ (5\%) & $y_b(t=3)$ & run time\\
 Monotone convergence; trajectory converged at LEVEL 11 ($<0.1\%$), collapse time 2.5\% from LEVEL 12 and about 5--7\% from the Richardson extrapolation (observed order about 0.7).
 \item \textbf{Robustness}: all 9 cases and 4 resolutions run to collapse without NaN or solver warnings.
 \item \textbf{New start height} $y_0=6$: collapse time unchanged, early negative velocity of the reference removed ($-0.010\to+0.002$).
-\item \textbf{Physical scalings}: $Ja\,t_c\approx$ const; $t_c\propto\sqrt{Ga}$; $Nu\propto Pe^{1/2}$; recoil/Laplace $\le3\times10^{-4}$.
+\item \textbf{Physical scalings}: $Ja\,t_c\approx$ const; $t_c\propto Ga^{0.6}$; $Nu\propto Pe^{1/2}$; early shrinkage $\propto Ja$ (Plesset--Zwick); recoil/Laplace $\le3\times10^{-4}$.
 \end{itemize}
 The results in \code{output/} come from the campaign of 2026-12-06 with $y_0=6$ and a VTU snapshot every 0.1. The plots are explained in \code{level4_plots.tex}.
 

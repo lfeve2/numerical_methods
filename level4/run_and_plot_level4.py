@@ -42,6 +42,8 @@ R0 = 0.5
 Y_INIT = 6.0          # initial bubble height (5.5 D above the closed bottom wall)
 SNAP_DT_DEFAULT = 0.1 # time between VTU snapshots
 SMOOTH_WINDOW = 0.1   # time window used to differentiate the logged trajectory
+DELTA_T0 = 0.1        # initial thermal layer thickness (delta_T0 in the solver)
+LEVEL3_LOGS = HERE.parent / "level3" / "output" / "doe_lvl3_logs"
 
 # name, Ga, Bo, Pr, Ja, Cl, recoil, label
 # One-factor-at-a-time around the reference case of the write-up.
@@ -58,6 +60,18 @@ CASES = [
     ("Ga_low",     30., 4.0, PR, 0.60, 0.02, 1.0, r"$Ga=30$"),
     ("Ga_high",    80., 4.0, PR, 0.60, 0.02, 1.0, r"$Ga=80$"),
     ("recoil_off", 50., 4.0, PR, 0.60, 0.02, 0.0, r"no recoil"),
+    # Extra cases matching the Level 3 campaign (Ja = 0.2-0.8 at Ga = 50 and
+    # the Ga = 10-100 sweep at Ja = 0.6), for the literature and Level 3
+    # comparisons (fig15-fig17).
+    ("Ja_04",      50., 4.0, PR, 0.40, 0.02, 1.0, r"$Ja=0.4$"),
+    ("Ja_08",      50., 4.0, PR, 0.80, 0.02, 1.0, r"$Ja=0.8$"),
+    ("Ga_10",      10., 4.0, PR, 0.60, 0.02, 1.0, r"$Ga=10$"),
+    ("Ga_20",      20., 4.0, PR, 0.60, 0.02, 1.0, r"$Ga=20$"),
+    ("Ga_40",      40., 4.0, PR, 0.60, 0.02, 1.0, r"$Ga=40$"),
+    ("Ga_60",      60., 4.0, PR, 0.60, 0.02, 1.0, r"$Ga=60$"),
+    ("Ga_70",      70., 4.0, PR, 0.60, 0.02, 1.0, r"$Ga=70$"),
+    ("Ga_90",      90., 4.0, PR, 0.60, 0.02, 1.0, r"$Ga=90$"),
+    ("Ga_100",    100., 4.0, PR, 0.60, 0.02, 1.0, r"$Ga=100$"),
 ]
 
 COLORS = {
@@ -272,6 +286,122 @@ def generate_plots(data) -> None:
         savefig(fig, "fig14_vapour_pressure_check.png")
 
 
+def parse_level3_log(path: Path) -> dict[str, np.ndarray]:
+    """Read a Level 3 log (t, Aire, V_rat, Pos_y, Vel_y, Re, Chi, T_b, Pe, Nu)."""
+    rows = [{k: float(v) for k, v in PAIR_RE.findall(line)}
+            for line in path.open(errors="replace") if line.startswith("t=")]
+    d = {k: np.asarray([r[k] for r in rows]) for k in rows[0]}
+    d["R_norm"] = np.sqrt(np.maximum(d["V_rat"], 0.0))
+    return d
+
+
+def lifetime_and_mean_pe(t, v_rat, u, ga) -> tuple[float, float]:
+    """Level 3 definition: t_collapse (V/V0 < 5%) / Ga and the time average of
+    Pe = U Ga Pr (velocity scale U, length D) over the lifetime."""
+    idx = np.where(v_rat < 0.05)[0]
+    if not idx.size:
+        return float("nan"), float("nan")
+    n = idx[0]
+    tt, uu = t[: n + 1], np.nan_to_num(u[: n + 1])
+    pe_mean = np.trapezoid(uu, tt) / tt[-1] * ga * PR
+    return float(t[n]) / ga, float(pe_mean)
+
+
+def generate_comparison_plots(data) -> None:
+    """fig15: early shrinkage vs Plesset-Zwick; fig16: convective lifetime
+    (Florschuetz-Chao scaling) for Level 3 and Level 4; fig17: Level 3 vs
+    Level 4 radius histories."""
+    ja_cases = [("Ja_low", 0.2), ("Ja_04", 0.4), ("ref", 0.6), ("Ja_08", 0.8), ("Ja_high", 1.5)]
+    cmap = plt.get_cmap("viridis")
+    alpha_l = 1.0 / (50.0 * PR)
+    t0 = DELTA_T0 ** 2 / (4.0 * alpha_l)   # age of the initial erfc layer
+
+    # fig15 -- early shrinkage and the Plesset-Zwick law
+    fig, ax = plt.subplots(figsize=(7.2, 4.6))
+    tt = np.linspace(0.0, 1.0, 200)
+    for i, (name, ja) in enumerate(ja_cases):
+        if name not in data:
+            continue
+        c = cmap(i / (len(ja_cases) - 1))
+        d = data[name]
+        m = d["t"] <= 1.0
+        ax.plot(d["t"][m], d["R_norm"][m], color=c, label=rf"$Ja={ja:g}$")
+        pz = 1.0 - (2.0 / np.sqrt(np.pi)) * ja * (np.sqrt(alpha_l * (tt + t0))
+                                                  - np.sqrt(alpha_l * t0)) / R0
+        ax.plot(tt, pz, "--", color=c, lw=1.2)
+    ax.plot([], [], "k--", lw=1.2, label=r"Plesset-Zwick, $t_0=\delta_0^2/(4\alpha_l)$")
+    ax.set(xlim=(0, 1), xlabel=r"Dimensionless time $t^*$", ylabel=r"$R_{eq}/R_0$",
+           title="Early shrinkage: diffusion-controlled stage (Ga = 50)")
+    ax.grid(True, alpha=0.25)
+    ax.legend(frameon=False, ncol=2)
+    savefig(fig, "fig15_radius_early_plesset_zwick.png")
+
+    # fig16 -- convective lifetime, Level 3 vs Level 4 (Florschuetz-Chao scaling)
+    ga_names = {10: "Ga_10", 20: "Ga_20", 30: "Ga_low", 40: "Ga_40", 50: "ref",
+                60: "Ga_60", 70: "Ga_70", 80: "Ga_high", 90: "Ga_90", 100: "Ga_100"}
+    fig, ax = plt.subplots(figsize=(7.2, 4.6))
+    rows = []
+    for label, marker, color, series in (("Level 4 (LEVEL 11)", "o", "black", "L4"),
+                                         ("Level 3 (LEVEL 9)", "s", "#d62728", "L3")):
+        pe, life = [], []
+        for ga, name in ga_names.items():
+            if series == "L4":
+                if name not in data:
+                    continue
+                d = data[name]
+                lt, pm = lifetime_and_mean_pe(d["t"], d["V_rat"], d["U_rise"], ga)
+            else:
+                path = LEVEL3_LOGS / f"Ga_{ga}.log"
+                if not path.exists():
+                    continue
+                d = parse_level3_log(path)
+                lt, pm = lifetime_and_mean_pe(d["t"], d["V_rat"], d["Vel_y"], ga)
+            if np.isfinite(lt) and pm > 0:
+                pe.append(pm); life.append(lt); rows.append((series, ga, lt * ga, lt, pm))
+        if len(pe) >= 2:
+            pe, life = np.asarray(pe), np.asarray(life)
+            slope, icpt = np.polyfit(np.log(pe), np.log(life), 1)
+            hi = pe > 30.0
+            slope_hi = np.polyfit(np.log(pe[hi]), np.log(life[hi]), 1)[0] if hi.sum() >= 2 else np.nan
+            ax.loglog(pe, life, marker, color=color,
+                      label=f"{label}: slope {slope:.2f} (all), {slope_hi:.2f} ($Pe>30$)")
+            xx = np.logspace(np.log10(pe.min()), np.log10(pe.max()), 20)
+            ax.loglog(xx, np.exp(icpt) * xx ** slope, "-", color=color, lw=0.8, alpha=0.6)
+            # reference slope -1/2 through the Level 4 / Level 3 data
+            ax.loglog(xx, np.exp(np.mean(np.log(life) + 0.5 * np.log(pe))) * xx ** -0.5,
+                      ":", color=color, lw=1.2)
+    ax.plot([], [], "k:", lw=1.2, label=r"slope $-1/2$ (Florschuetz-Chao)")
+    ax.set(xlabel=r"Mean Peclet number $\overline{Pe} = \overline{U_b}\,Ga\,Pr$",
+           ylabel=r"$t_{collapse}/Ga$", title="Convective collapse lifetime (Ja = 0.6)")
+    ax.grid(True, which="both", alpha=0.25)
+    ax.legend(frameon=False)
+    savefig(fig, "fig16_convective_lifetime.png")
+    with (OUTDIR / "lifetime_comparison.csv").open("w", newline="") as stream:
+        w = csv.writer(stream)
+        w.writerow(["level", "Ga", "t_collapse", "t_collapse_over_Ga", "mean_Pe"])
+        w.writerows(rows)
+
+    # fig17 -- Level 3 vs Level 4 radius histories (same Ja, Ga = 50, Bo = 4)
+    fig, ax = plt.subplots(figsize=(7.2, 4.6))
+    for i, (name, ja) in enumerate(ja_cases[:4]):
+        c = cmap(i / 3)
+        path = LEVEL3_LOGS / f"Ja_{ja:.1f}.log"
+        if name in data:
+            d = data[name]
+            ax.plot(d["t"], d["R_norm"], color=c, label=rf"$Ja={ja:g}$ Level 4")
+        if path.exists():
+            d3 = parse_level3_log(path)
+            ax.plot(d3["t"], d3["R_norm"], "--", color=c, label=rf"$Ja={ja:g}$ Level 3")
+    if "ref_L9" in data:
+        ax.plot(data["ref_L9"]["t"], data["ref_L9"]["R_norm"], ":", color=cmap(2 / 3), lw=2.2,
+                label=r"$Ja=0.6$ Level 4 at LEVEL 9")
+    ax.set(xlabel=r"Dimensionless time $t^*$", ylabel=r"$R_{eq}/R_0$",
+           title="Level 3 vs Level 4 (Ga = 50, Bo = 4)", ylim=(0, 1.02))
+    ax.grid(True, alpha=0.25)
+    ax.legend(frameon=False, ncol=2, fontsize=8)
+    savefig(fig, "fig17_level3_vs_level4.png")
+
+
 def generate_convergence_plots(data) -> None:
     names = [f"ref_L{lvl}" for lvl in CONVERGENCE_LEVELS]
     labels = {f"ref_L{lvl}": f"LEVEL {lvl} ($D/\\Delta={2**lvl / DOMAIN:g}$)"
@@ -348,6 +478,9 @@ def main() -> None:
     else:
         generate_plots(data)
         write_summary(data)
+        if not args.cases:
+            extra = load(["ref_L9"])
+            generate_comparison_plots({**data, **extra})
     print(f"[plots] figures in {PLOTS_DIR}")
 
 
