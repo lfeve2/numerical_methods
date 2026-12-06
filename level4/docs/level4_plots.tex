@@ -1,0 +1,569 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs,tabularx,array}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{float}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+
+\graphicspath{{../plots/}}
+\newcommand{\code}[1]{\texttt{\detokenize{#1}}}
+\newcommand{\md}{\dot m}
+\newcommand{\dd}{\,\mathrm{d}}
+\newcommand{\what}{\paragraph{What it is.}}
+\newcommand{\why}{\paragraph{What it is for.}}
+\newcommand{\theory}{\paragraph{Theory and reference.}}
+\newcommand{\see}{\paragraph{What the plot shows.}}
+\newcommand{\verdict}[1]{\paragraph{Is it coherent?} \textbf{#1}}
+\newcommand{\caveat}{\paragraph{Caveats.}}
+\newcommand{\slide}{\paragraph{Use in the presentation.}}
+\newcommand{\plot}[1]{\begin{figure}[H]\centering\includegraphics[width=0.82\linewidth]{#1}\end{figure}}
+
+\title{Numerical Methods project -- Level 4\\[4pt]
+\large The plots: what they are, what they show, and whether they are coherent}
+\author{}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+This document goes through the 17 figures produced by
+\code{level4/run_and_plot_level4.py} for the Level 4 solver (rising vapour
+bubble with interfacial condensation, 2D planar). For each figure it gives:
+what is plotted and how it is computed, what it is for, the theory or
+literature reference it should be compared with, what it actually shows (with
+numbers), whether it is coherent, its caveats, and how to use it in the
+presentation. All results come from the campaign of 2026-12-06 (start height
+$y_0=6$, LEVEL 11, VTU snapshot every 0.1). The theory is in
+\code{level4_theory.tex}, the code in \code{level4_code.tex}.
+\end{abstract}
+
+\tableofcontents
+\newpage
+
+%=====================================================================
+\section{Common information}
+%=====================================================================
+\subsection{Units and definitions}
+All quantities are dimensionless: lengths by the diameter $D$ (so $R_0=0.5$),
+velocities by $U_0=\sqrt{gD}$, times by $\sqrt{D/g}$, pressure by $\rho_lU_0^2$,
+temperature $T^*=(T-T_\infty)/\Delta T$ so that the far liquid is at $0$ and the
+reference saturation temperature is $1$. The subcooling seen by the bubble is
+therefore $T_{sat}-0=T_{sat}$.
+\begin{itemize}[leftmargin=*]
+\item $R_{eq}/R_0=\sqrt{A_b/A_0}$: radius of the circle with the same area as the bubble (2D).
+\item $y_b$: height of the vapour centroid; $U_b=\dd y_b/\dd t$: rise velocity
+  (derivative of the logged centroid height, smoothed over 0.1 time units).
+\item $\chi=\sqrt{M_{xx}/M_{yy}}$: aspect ratio from the second moments of the vapour ($>1$: flattened).
+\item $\langle\md\rangle_\Gamma=\oint\md\dd l/L_\Gamma$: mean interfacial mass flux ($<0$: condensation).
+\item $Nu=\bar q\,D_{eq}/T_{sat}$ with $\bar q$ the mean of $-\partial T/\partial n_l$ along the interface, $D_{eq}=2R_{eq}$.
+\item $Pe=U_bD_{eq}/\alpha_l=U_bD_{eq}\,Ga\,Pr$.
+\item Collapse time $t_c$: first time with $A_b/A_0<5\%$.
+\item Velocity, $\chi$, $Nu$ and $Pe$ are not plotted once $A_b/A_0<2\%$: the
+  bubble is then a few cells wide and these quantities are noise.
+\end{itemize}
+
+\subsection{Cases}
+One parameter at a time around the reference case. All runs at LEVEL 11 (64
+cells per diameter, adaptive mesh), domain $32\times32$, $Pr=1$, $Ec_L=10^{-4}$,
+start height $y_0=6$.
+\begin{center}
+\begin{tabular}{lcccccc}
+\toprule
+Case & $Ga$ & $Bo$ & $Ja$ & $Cl$ & recoil & used in\\
+\midrule
+\code{ref} & 50 & 4 & 0.6 & 0.02 & on & all\\
+\code{Ja_low}, \code{Ja_high} & 50 & 4 & 0.2, 1.5 & 0.02 & on & fig01--04, 10, 11, 13\\
+\code{Bo_low} & 50 & 0.5 & 0.6 & 0.02 & on & fig05, 06\\
+\code{Cl_zero}, \code{Cl_high} & 50 & 4 & 0.6 & 0, 0.10 & on & fig07, 08\\
+\code{Ga_low}, \code{Ga_high} & 30, 80 & 4 & 0.6 & 0.02 & on & fig09, 11\\
+\code{recoil_off} & 50 & 4 & 0.6 & 0.02 & off & fig12\\
+\code{ref_L9} \ldots\ \code{ref_L12} & 50 & 4 & 0.6 & 0.02 & on & conv01--03\\
+\bottomrule
+\end{tabular}
+\end{center}
+All 13 runs reached total collapse ($A_b/A_0<0.5\%$) with no NaN and no solver warning.
+
+\subsection{Summary of the results (\code{output/case_summary.csv})}
+\begin{center}
+\small
+\begin{tabular}{lcccccc}
+\toprule
+Case & $t_c$ & height gained & max $U_b$ & $T_{sat}$ min--max & recoil/Laplace (max)\\
+\midrule
+ref & 3.97 & 2.94 & 0.99 & 0.979--1.074 & $5.0\times10^{-5}$\\
+$Ja=0.2$ & 13.55 & 10.29 & 0.93 & 0.838--1.010 & $5.7\times10^{-6}$\\
+$Ja=1.5$ & 1.55 & 1.04 & 1.25 & 1.010--1.121 & $3.0\times10^{-4}$\\
+$Bo=0.5$ & 2.95 & 2.98 & 1.48 & 1.080--2.023 & $8.0\times10^{-6}$\\
+$Cl=0$ & 3.93 & 2.92 & 0.99 & 1.000--1.000 & $4.9\times10^{-5}$\\
+$Cl=0.10$ & 4.18 & 3.09 & 0.97 & 0.881--1.382 & $5.4\times10^{-5}$\\
+$Ga=30$ & 2.96 & 1.81 & 0.81 & 0.998--1.096 & $1.4\times10^{-4}$\\
+$Ga=80$ & 5.25 & 4.35 & 1.13 & 0.953--1.043 & $2.4\times10^{-5}$\\
+no recoil & 3.97 & 2.94 & 0.99 & 0.979--1.074 & --\\
+\bottomrule
+\end{tabular}
+\end{center}
+(``Height gained'' is measured at $t_c$; the run continues a little after.)
+
+\subsection{Two artefacts common to several plots}
+\begin{enumerate}[leftmargin=*]
+\item \textbf{First log line.} At $t=0$ the logged $\md$, $p_v$ and $\dd A_b/\dd t$ are 0,
+  because they are computed for the first time during the first step. This
+  gives a vertical segment at $t=0$ in fig13 and fig14. It is not physical.
+\item \textbf{Start-up transient.} The initial temperature layer is thin
+  ($\delta_0=0.1$), so the heat flux is very large at $t\approx0$ and decays
+  like $1/\sqrt t$. Every flux-related plot (fig10, fig11, fig13) has a spike at the start.
+  This one is physical (diffusion-controlled stage, Plesset--Zwick).
+\end{enumerate}
+
+\newpage
+%=====================================================================
+\section{Mesh convergence (conv01--conv03)}
+%=====================================================================
+These three plots use the reference case at LEVEL 9, 10, 11 and 12, i.e.\
+16, 32, 64 and 128 cells per diameter.
+
+\subsection{conv01 -- radius against time}
+\plot{conv01_radius.png}
+\what $R_{eq}/R_0$ against $t$ for the four resolutions.
+\why To choose the resolution and to give the numerical uncertainty on every
+other result. A result is only meaningful if it no longer changes when the mesh is refined.
+\theory No physical reference: standard grid-convergence study (Richardson
+extrapolation, Roache's grid convergence index).
+\see
+\begin{center}
+\begin{tabular}{ccccc}
+\toprule
+LEVEL & cells/$D$ & $t_c$ & change & run time\\
+\midrule
+9 & 16 & 4.567 & -- & 15 s\\
+10 & 32 & 4.126 & $-0.441$ & 45 s\\
+11 & 64 & 3.969 & $-0.157$ & about 3 min\\
+12 & 128 & 3.874 & $-0.096$ & 9.5 min\\
+\bottomrule
+\end{tabular}
+\end{center}
+The curves move monotonically towards faster condensation and the changes
+decrease with refinement. All curves have the same shape: a curved start
+(diffusion stage) and a nearly linear decrease (convective stage), with a
+slight acceleration at the end.
+\verdict{Yes, monotone convergence.}
+\caveat The convergence is slow. The last two changes give an observed order
+of about 0.7 and a Richardson extrapolation $t_c\approx3.72$: LEVEL 11 is then
+about 6--7\% above the extrapolated value, LEVEL 12 about 4\%. With an order
+below 1 the extrapolation itself is uncertain, so the honest statement is: the
+collapse time is known to within about 5--7\% at LEVEL 11. The cause is the
+thin thermal boundary layer ($\delta_T\approx0.14\,D$, about 9 cells at LEVEL 11)
+and the staircase treatment of the vapour region (vapour pinned to $T_{sat}$ in
+cells with $f<1/2$, while the gradient is measured from the reconstructed interface).
+\slide Use it to justify LEVEL 11 (cost $\times3$ for LEVEL 12, gain about 2\%) and
+to quote the uncertainty. Show conv01 with the table.
+
+\subsection{conv02 -- trajectory against time}
+\plot{conv02_trajectory.png}
+\what Centroid height $y_b$ against $t$ for the four resolutions.
+\why Convergence of the hydrodynamics (rise of the bubble).
+\see $y_b(t=3)=8.006,\ 8.054,\ 8.067,\ 8.066$ for LEVEL 9 to 12: LEVEL 11 and
+12 differ by 0.01\%. The curves only separate at the end, because the bubbles
+then have different sizes (conv01).
+\verdict{Yes, converged at LEVEL 11.}
+\slide One sentence (``trajectory converged within 0.1\%'') is enough; the plot can go in backup.
+
+\subsection{conv03 -- rise velocity against time}
+\plot{conv03_velocity.png}
+\what $U_b=\dd y_b/\dd t$ against $t$ for the four resolutions.
+\why Convergence of the velocity, which also sets the convective heat transfer.
+\see Up to $t\approx2.5$ the LEVEL 10, 11 and 12 curves are on top of each
+other ($U_b(t=1)=0.626,\ 0.631,\ 0.631$). After $t\approx3$ they separate: at
+$t=4$, $U_b=0.92,\ 0.74,\ 0.66$. This late separation is not a velocity
+error: at a given time the bubbles have different radii ($R_{eq}/R_0=0.25,\ 0.22,\ 0.19$
+at $t=4$), and a smaller bubble rises more slowly. Compared at the same radius
+the velocities agree much better: at $R_{eq}/R_0=0.6$, $U_b=0.946,\ 0.927,\ 0.912$
+(LEVEL 11 vs 12: 1.6\%).
+LEVEL 9 is visibly too coarse (oscillating, delayed).
+\verdict{Yes. The velocity is converged for a given bubble size; the differences in time come from the radius.}
+\caveat The plateau with small bumps around $t=2$--$3.5$ is real (it is present at every
+resolution): it corresponds to shape oscillations of the bubble (see $\chi$ in fig06).
+\slide Backup slide, or mention with conv01.
+
+\newpage
+%=====================================================================
+\section{Effect of the Jakob number (fig01--fig04, fig10, fig11, fig13)}
+%=====================================================================
+$Ja=\rho_lc_{p,l}\Delta T/(\rho_vL_v)$ measures how much heat the subcooled
+liquid can absorb compared with the latent heat stored in the vapour. It is
+the main parameter of the condensation rate. Cases: $Ja=0.2,\ 0.6,\ 1.5$.
+
+\subsection{fig01 -- radius against time}
+\plot{fig01_radius_Ja.png}
+\what $R_{eq}/R_0$ against $t$ for the three $Ja$.
+\why The main result of Level 4: how fast the bubble disappears.
+\theory The Stefan condition gives an interface speed
+\begin{equation*}
+\frac{\md}{\rho_v}=\frac{Ja}{Ga\,Pr}\,\frac{\partial T}{\partial n_l},
+\end{equation*}
+so for the same heat transfer $t_c\propto1/Ja$.
+Two regimes are expected. Early, conduction through a layer growing like
+$\sqrt{\alpha_lt}$ (diffusion-controlled collapse, Plesset--Zwick): curved start.
+Then, once the bubble rises, a steady convective boundary layer
+(convection-controlled collapse, Florschuetz--Chao): nearly linear decrease.
+\see $t_c=13.55,\ 3.97,\ 1.55$, and
+\begin{center}
+$Ja\,t_c = 2.71,\ 2.38,\ 2.33$.
+\end{center}
+The product is nearly constant: the collapse is controlled by heat transfer,
+as the model says. It is a little larger at $Ja=0.2$, most likely because
+this bubble rises over 10 diameters and its $T_{sat}$ decreases with height
+(down to 0.84 at the end): less subcooling, slower condensation.
+\verdict{Yes, and quantitatively consistent with $t_c\propto1/Ja$.}
+\caveat 2D planar: absolute collapse times differ from a 3D bubble; the
+trends are what matters. Numerical uncertainty about 5--7\% (conv01).
+\slide Essential. Show it with the $Ja\,t_c$ values.
+
+\subsection{fig02 -- rise velocity against time}
+\plot{fig02_velocity_Ja.png}
+\what $U_b=\dd y_b/\dd t$ against $t$ for the three $Ja$.
+\why Shows the coupling between condensation and the dynamics of the bubble.
+\theory Buoyancy accelerates the bubble; it reaches a velocity set by its size
+(terminal velocity of Levels 1--3 at the same $Ga$, $Bo$). Buoyancy scales like
+$R^2$ in 2D, so a slowly shrinking bubble should slow down as it shrinks
+(quasi-steady behaviour).
+\see
+\begin{itemize}[leftmargin=*]
+\item $Ja=0.2$: acceleration, plateau at about 0.92 between $t=5$ and 8, then a
+  slow decrease to 0.33 as it shrinks. Quasi-steady, as expected.
+\item Reference: plateau about 0.95--0.99 between $t=2.2$ and 3.5, then a fast decrease.
+\item $Ja=1.5$: the velocity keeps increasing until collapse, up to 1.25.
+\end{itemize}
+\verdict{Yes for $Ja=0.2$ and the reference. Plausible but not proven for $Ja=1.5$.}
+\caveat
+\begin{enumerate}[leftmargin=*]
+\item \textbf{The $Ja=1.5$ acceleration} is measured on the centroid itself, so it
+  is not a measurement artefact. The most likely explanation is the Kelvin impulse
+  (added mass): the liquid set in motion carries an impulse $\sim C_m\rho_lV_bU$;
+  when the volume decreases faster than drag removes that impulse, $U$ increases.
+  At the end the bubble is only about 10 cells across, so the last part is the least accurate.
+\item \textbf{Small negative velocity at the start for $Ja=1.5$} ($-0.023$, during
+  $t<0.1$). It is not the bottom-wall effect any more (that was removed by starting
+  at $y_0=6$; the reference now starts at $+0.002$). It comes from the very strong
+  initial condensation: the liquid that fills the condensed volume can only come
+  from the open top, so the inflow comes from above and briefly pushes the bubble down.
+  Small and short.
+\item The vapour-averaged velocity \code{Vel_y} of the log is 2--12\% larger than
+  $\dd y_b/\dd t$ (2\% at $Ja=0.2$, 6\% ref, 12\% $Ja=1.5$). The most likely reason:
+  the front of the bubble condenses faster than the rear (thinner boundary layer),
+  which moves the centroid backwards relative to the fluid. The plots use $\dd y_b/\dd t$.
+\end{enumerate}
+\slide Good slide if you explain the $Ja=1.5$ case honestly; otherwise use fig04, which shows the same information more clearly.
+
+\subsection{fig03 -- trajectory}
+\plot{fig03_trajectory_Ja.png}
+\what Centroid height $y_b$ against $t$ (start at $y_0=6$).
+\why How far the bubble travels before it disappears. This is the practical
+question in subcooled boiling: does a bubble detached from a heated wall reach
+the bulk or condense near the wall?
+\see Height gained before collapse: $10.3\,D$ ($Ja=0.2$), $2.9\,D$ (reference), $1.0\,D$ ($Ja=1.5$).
+Early on the three curves coincide (same acceleration); they separate when the
+bubbles have different sizes.
+\verdict{Yes: it is the time integral of fig02, ending at the collapse times of fig01.}
+\slide Optional, nice for the message ``high $Ja$: the bubble dies where it is born''.
+
+\subsection{fig04 -- rise velocity against bubble size}
+\plot{fig04_velocity_vs_radius_Ja.png}
+\what $U_b$ against $R_{eq}/R_0$. Read it from right ($R=R_0$, start) to left (collapse).
+\why It removes time and compares the three cases at the same bubble size. If
+the bubble were quasi-steady, its velocity would depend only on its size and
+the three curves would collapse on one curve.
+\theory Quasi-steady limit: velocity of a non-condensing bubble of the same size
+(Levels 1--3 terminal velocity at the same $Ga$, $Bo$).
+\see The curves do not collapse. At $R_{eq}/R_0=0.8$: $U_b\approx0.84$ ($Ja=0.2$),
+0.62 (ref), 0.35 ($Ja=1.5$): the fast-condensing bubble has not had time to accelerate.
+At small sizes the order is reversed: $Ja=1.5$ is the fastest (1.2 at $R/R_0=0.2$),
+$Ja=0.2$ the slowest (0.43). Only $Ja=0.2$ behaves quasi-steadily at small sizes
+(velocity decreasing with size).
+\verdict{Yes. It shows clearly that the dynamics are not quasi-steady at high $Ja$: the bubble keeps the memory of its acceleration.}
+\slide Recommended: it is the clearest way to discuss the coupling between condensation and rise.
+
+\subsection{fig10 -- mean interfacial mass flux}
+\plot{fig10_mass_flux_Ja.png}
+\what $\langle\md\rangle_\Gamma$ against $t$ ($<0$ is condensation).
+\why Direct output of the Stefan condition: tests that the flux scales with $Ja$.
+\theory $\md=(\rho_v/\rho_l)\,Ja\,\alpha_l\,\partial T/\partial n_l$; with the
+same temperature gradient the flux is proportional to $Ja$. Order of magnitude:
+$10^{-3}\times0.6\times0.02\times5\approx6\times10^{-5}$ for the reference.
+\see At half the collapse time: $-2.7\times10^{-5}$, $-8.2\times10^{-5}$, $-2.1\times10^{-4}$,
+in ratio $1:3.0:7.8$, for $Ja$ in ratio $1:3:7.5$. The flux is linear in $Ja$ and
+has the expected order of magnitude.
+Shape of the curves: a large flux at $t=0$ (thin initial layer) that decays
+(diffusion stage), a minimum when convection takes over, then an increase in
+magnitude towards the end.
+\verdict{Yes.}
+\caveat The increase at the end is expected for two reasons: at a given
+Nusselt number the flux $q=Nu\,T_{sat}/D_{eq}$ grows as the bubble gets smaller,
+and $T_{sat}$ rises at the end (Laplace pressure). For $Ja=1.5$ the end is very
+steep because the bubble shrinks fast and is under-resolved in its last instants.
+\slide Secondary (supports fig01).
+
+\subsection{fig11 -- Nusselt number against P\'eclet number}
+\plot{fig11_nusselt_Pe.png}
+\what $Nu$ against $Pe$ on log--log axes, for the three $Ja$ and the two extra
+$Ga$ cases, for $t>0.5$ and $Pe>1$. Dashed line: boundary-layer theory for a
+clean interface in potential flow.
+\why To compare the computed heat transfer with a classical correlation, and
+to check that very different cases follow the same law when plotted against the right number.
+\theory Boussinesq/Levich: the thermal boundary layer has thickness
+$\delta_T\sim D/\sqrt{Pe}$, so
+\begin{equation*}
+Nu=\frac{2}{\sqrt\pi}\,Pe^{1/2}.
+\end{equation*}
+This is the law used by Florschuetz and Chao for convection-controlled bubble collapse.
+\see Each curve has two parts:
+\begin{itemize}[leftmargin=*]
+\item an upper, almost vertical branch (Pe nearly constant, Nu decreasing): the end of the
+  start-up diffusion transient, where the thermal layer is still thicker than its steady value;
+\item a lower branch, read from right to left as the bubble shrinks, which follows the slope
+  $1/2$ of the theory, about 20--30\% below the line. Median ratio $Nu/[(2/\sqrt\pi)Pe^{1/2}]$:
+  0.78 ($Ja=0.2$), 0.73 (ref), 0.67 ($Ja=1.5$), 0.77 ($Ga=30$), 0.70 ($Ga=80$).
+\end{itemize}
+Cases with different $Ja$ and $Ga$ fall in the same band.
+\verdict{Yes. The slope is the theoretical one and the level is reasonable.}
+\caveat Being below the line is expected: the theory assumes a steady,
+spherical/circular, clean bubble in potential flow; here the bubble is
+deformed (lower heat transfer in the wake), shrinking, and $Pe$ is moderate
+(10--50, where the boundary-layer approximation is rough). $Ja=1.5$ is the
+lowest because it shrinks too fast for the boundary layer to adapt. $Nu$ here
+is computed with $T_{sat}$ as the temperature difference.
+\slide Recommended: it is the literature comparison asked for in Level 3, now done for Level 4.
+
+\subsection{fig13 -- vapour mass balance}
+\plot{fig13_mass_balance.png}
+\what For each $Ja$: the measured rate of change of the bubble area
+$\dd A_b/\dd t$ (time derivative of the logged area, solid light line) and the
+prediction from the Stefan flux, $(1/\rho_v)\oint\md\dd l$ (dashed).
+\why Validation of the implementation: the bubble must lose exactly the vapour
+volume that condenses. It tests together the computation of $\md$, the interface
+motion and the volume source.
+\theory Mass conservation through the interface:
+\begin{equation*}
+\frac{\dd A_b}{\dd t}=\frac{1}{\rho_v}\oint_\Gamma\md\dd l .
+\end{equation*}
+\see The curves are on top of each other for all three $Ja$, for the whole run.
+Median relative difference: 0.14\% (all cases 0.05--0.19\%). The volume source
+satisfies $\int S\dd V=\oint\md(1/\rho_v-1/\rho_l)\dd l$ to $2\times10^{-15}$ (\code{src_err}).
+The magnitude of $\dd A_b/\dd t$ decreases with time because the interface gets shorter.
+\verdict{Yes. This is the key validation of the phase-change implementation.}
+\caveat The vertical dashed line at $t=0$ is the first-log artefact (prediction
+logged as 0 before the first step).
+\slide Essential, on the validation slide with conv01.
+
+\newpage
+%=====================================================================
+\section{Effect of the Bond number (fig05, fig06)}
+%=====================================================================
+$Bo=\rho_lgD^2/\sigma$: buoyancy against surface tension. Cases: $Bo=4$ (reference) and $Bo=0.5$.
+
+\subsection{fig05 -- radius against time}
+\plot{fig05_radius_Bo.png}
+\what $R_{eq}/R_0$ against $t$ for $Bo=0.5$ and 4.
+\why Shows how surface tension acts on condensation, through two channels:
+the shape/velocity of the bubble and the saturation temperature.
+\theory
+\begin{itemize}[leftmargin=*]
+\item Laplace pressure $1/(Bo\,R)$ raises the vapour pressure and, through
+  Clausius--Clapeyron, $T_{sat}=1+Cl\,p_v$: more subcooling, more condensation.
+  It grows like $1/R$ as the bubble shrinks (Kelvin effect), so it accelerates the end of the collapse.
+\item A rounder bubble rises faster (less drag), which increases $Pe$ and the heat transfer.
+\end{itemize}
+\see $Bo=0.5$ collapses earlier: $t_c=2.95$ against 3.97. The difference grows
+with time ($\Delta R/R_0=-0.02$ at $t=1$, $-0.08$ at $t=2$, $-0.24$ at $t=3$).
+For $Bo=0.5$, $T_{sat}$ goes from 1.08 to 2.02 at the end, and the bubble
+rises faster (max $U_b=1.48$ against 0.99).
+\verdict{Yes, both mechanisms act in the expected direction.}
+\caveat With $Cl=0.02$, $T_{sat}=2$ at the end means a Laplace pressure of about
+50, i.e.\ a very small bubble: this last part (after $R/R_0\approx0.2$) is
+under-resolved, but it does not change $t_c$ much since most of the volume is
+already gone. The two mechanisms are not separated by this run (a $Bo=0.5$,
+$Cl=0$ run would isolate the shape effect).
+\slide Keep, together with fig06.
+
+\subsection{fig06 -- aspect ratio}
+\plot{fig06_aspect_ratio_Bo.png}
+\what $\chi=$ width/height (from second moments of the vapour) against $t$.
+\why Shows the deformation of the bubble and links Level 4 to the shape study of Levels 1--3.
+\theory Shape regime map of Clift, Grace and Weber (Bhaga and Weber) in terms of
+$Eo\,(=Bo)$ and $Ga$: at $Bo=4$, $Ga=50$ the bubble is ellipsoidal/flattened;
+at $Bo=0.5$ it stays nearly circular. As the bubble condenses its local Bond
+number decreases like $R^2$, so it should return towards $\chi=1$.
+\see Reference: $\chi$ rises to 1.86 at $t\approx1.5$, then decreases with a
+secondary bump around $t=2.5$ (shape oscillation, also visible in conv03),
+and returns to $\approx1$ before collapse. $Bo=0.5$: maximum 1.13, then back to 1.
+\verdict{Yes.}
+\caveat The curves become noisy at the end (the bubble spans few cells; the
+second moments of a small, pixelated shape). Values for $A_b/A_0<2\%$ are not plotted.
+\slide Keep with fig05: it explains why $Bo$ changes the rise velocity.
+
+\newpage
+%=====================================================================
+\section{Clausius--Clapeyron coupling (fig07, fig08)}
+%=====================================================================
+$Cl=(\rho_lU_0^2/\Delta T)\,\dd T_{sat}/\dd p$: how much the saturation
+temperature changes with pressure. Cases: $Cl=0$ ($T_{sat}=1$ fixed, as in
+Level 3), $0.02$ (reference) and $0.10$. These two plots show the new
+thermodynamics of Level 4.
+
+\subsection{fig08 -- saturation temperature}
+\plot{fig08_Tsat_Cl.png}
+\what $T_{sat}(t)$ of the bubble, computed by the closure
+$T_{sat}=1+Cl\,p_v$, $p_v=-(y_\Gamma-y_0)+2\pi/(Bo\,L_\Gamma)-\langle\md^2\rangle(1/\rho_v-1/\rho_l)$.
+\why Shows the two effects of the pressure on the saturation temperature.
+\theory
+\begin{itemize}[leftmargin=*]
+\item Start: $T_{sat,0}=1+Cl/(Bo\,R_0)$: $1.01$ ($Cl=0.02$), $1.05$ ($Cl=0.1$).
+\item Height effect: the bubble rises into lower hydrostatic pressure, $T_{sat}$ decreases
+  by $Cl$ per unit height.
+\item Kelvin effect: the Laplace term grows like $1/R$, $T_{sat}$ increases at the end.
+\end{itemize}
+\see $Cl=0$: flat at 1. $Cl=0.10$: from 1.05 down to 0.881 (at $t\approx3.7$,
+after a rise of about 3 diameters), then up to 1.38 at collapse. Reference: the same
+shape, five times smaller (0.979 to 1.074).
+\verdict{Yes: the values match the closure term by term.}
+\caveat $T_{sat}$ excludes the liquid dynamic pressure (modelling choice for
+stability, about 1\% on $T_{sat}$ at $Cl=0.02$; see fig14).
+\slide Essential: it is the plot that shows the new physics of Level 4. Show it next to fig07.
+
+\subsection{fig07 -- radius against time}
+\plot{fig07_radius_Cl.png}
+\what $R_{eq}/R_0$ against $t$ for $Cl=0$, 0.02, 0.10.
+\why Effect of the pressure dependence of $T_{sat}$ on the collapse.
+\theory The subcooling is $T_{sat}-T_\infty=T_{sat}$, so the condensation rate
+follows $T_{sat}$ (fig08): faster while $T_{sat}>1$, slower when $T_{sat}<1$.
+\see Difference with the reference, $\Delta R/R_0$ for $Cl=0.10$:
+$-0.005$ at $t=1$ (faster, since $T_{sat}\approx1.03>1$), $+0.001$ at $t=2$,
+$+0.019$ at $t=3$, $+0.032$ at $t=3.5$ (slower, since $T_{sat}<1$). Collapse times:
+3.93 ($Cl=0$), 3.97 (0.02), 4.18 (0.10). $Cl=0$ and $Cl=0.02$ are almost identical.
+\verdict{Yes, the sign changes exactly when $T_{sat}$ crosses 1 in fig08.}
+\caveat The effect is small at $Cl=0.02$ (1\%) and moderate at $Cl=0.10$ (5\%).
+Physically it grows with the distance travelled: it would matter for a bubble rising
+over many diameters (the effect behind flashing in tall vessels).
+\slide With fig08.
+
+\newpage
+%=====================================================================
+\section{Effect of the Galilei number (fig09)}
+%=====================================================================
+\plot{fig09_radius_Ga.png}
+\what $R_{eq}/R_0$ against $t$ for $Ga=30$, 50, 80.
+\why $Ga$ sets the viscosity ($\mu_l=1/Ga$) but also, at fixed $Pr$, the thermal
+diffusivity $\alpha_l=1/(Ga\,Pr)$. The sweep shows this coupled
+hydrodynamic/thermal effect (already noted on slide 17 of the first presentation).
+\theory At first sight a less viscous bubble rises faster and should condense
+faster. But in our units the heat flux is
+$q\sim\alpha_l\Delta T/\delta_T$ with $\delta_T\sim D/\sqrt{Pe}$ and $\alpha_l=1/Pe$
+(for $U\sim1$), so $q\propto Pe^{-1/2}$: \textbf{increasing $Ga$ decreases the heat flux}, and
+\begin{equation*}
+t_c\propto\sqrt{Ga}.
+\end{equation*}
+\see $t_c=2.96,\ 3.97,\ 5.25$. Prediction from the reference: $3.97\sqrt{30/50}=3.07$
+and $3.97\sqrt{80/50}=5.02$, i.e.\ within 4\% of the simulations.
+\verdict{Yes, and quantitatively consistent with boundary-layer (Levich) scaling.}
+\caveat The remaining difference comes from the velocity: $Ga=80$ rises faster
+(max 1.13) and $Ga=30$ slower (0.81), which the scaling with $U\sim1$ ignores.
+To separate viscosity and diffusivity one would vary $Pr$ at fixed $Pe$.
+\slide Essential: a simple, verified scaling, and it answers the remark on the $Ga$ coupling.
+
+%=====================================================================
+\section{Recoil pressure (fig12)}
+%=====================================================================
+\plot{fig12_recoil.png}
+\what $R_{eq}/R_0$ against $t$ with and without the recoil pressure.
+\why Tests whether the recoil term $\md^2(1/\rho_v-1/\rho_l)$ of the momentum jump matters.
+\theory Order of magnitude: $\md\approx10^{-4}$ gives a recoil of
+$\approx10^{-5}$, compared with a Laplace pressure $1/(Bo\,R_0)=0.5$.
+\see The two curves are identical (maximum difference of $R_{eq}/R_0$: $9\times10^{-5}$).
+The ratio recoil/Laplace computed in the runs is at most $5\times10^{-5}$
+(reference) and $3\times10^{-4}$ ($Ja=1.5$).
+\verdict{Yes: the term is implemented and negligible in this regime, as predicted.}
+\caveat The plot shows ``nothing'', which is the result. Recoil matters only for
+violent phase change (very large $\md$: flash boiling, low pressure). The
+kinetic-energy term of the Stefan condition ($\sim10^{-7}$) is negligible for the same reason.
+\slide Replace the figure by one line: ``recoil implemented, recoil/Laplace $\le3\times10^{-4}$, no effect''.
+
+%=====================================================================
+\section{Vapour pressure closure check (fig14)}
+%=====================================================================
+\plot{fig14_vapour_pressure_check.png}
+\what For the reference case: the vapour pressure from our closure (black,
+hydrostatic + Laplace $-$ recoil, the one used for $T_{sat}$) and the vapour
+pressure computed by the Navier--Stokes solver (red, \code{p_vnum}, volume average of the
+true pressure in the pure-vapour cells).
+\why Justifies the closure used for Clausius--Clapeyron. The solver pressure
+cannot be used directly: coupling it explicitly to $T_{sat}$ was unstable.
+\theory The two should agree up to the liquid dynamic pressure, which the
+closure excludes; that difference is $O(U^2/2)$.
+\see
+\begin{itemize}[leftmargin=*]
+\item The red curve follows the black one for the whole run, including the final
+  rise due to the Laplace pressure (up to about 4). Mean difference after $t=0.5$:
+  $-0.11$, standard deviation 0.27 (noise of the solver pressure).
+\item At start-up the solver pressure jumps between $-2.4$ and $1.6$: the
+  impulsive start of the inflow (pressure $\propto1/\Delta t$). This is exactly
+  what made the explicit coupling unstable.
+\item Between $t=0.5$ and 3 the solver pressure is slightly below the closure,
+  probably the liquid dynamic pressure around the moving bubble, which the closure leaves out.
+\end{itemize}
+\verdict{Yes: the closure captures the physics and filters the noise.}
+\caveat The offset of about $-0.1$ means that $T_{sat}$ is overestimated by
+$Cl\times0.1=0.002$ at $Cl=0.02$ (0.2\%), and by 1\% at $Cl=0.10$. The jump at $t=0$
+of the black curve is the first-log artefact.
+\slide Backup slide (justification of a modelling choice).
+
+%=====================================================================
+\section{Overall assessment}
+%=====================================================================
+\begin{center}
+\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{3.1cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{2.9cm}}
+\toprule
+Plot & Main message & Presentation\\
+\midrule
+conv01 (+02, 03) & monotone convergence; LEVEL 11: trajectory and velocity converged, $t_c$ within 5--7\% & essential (validation)\\
+fig13 & mass balance exact (0.1\%), source to $10^{-15}$ & essential (validation)\\
+fig01 & $t_c\propto1/Ja$ ($Ja\,t_c\approx2.3$--2.7) & essential\\
+fig09 & $t_c\propto\sqrt{Ga}$ (within 4\%) & essential\\
+fig07 + fig08 & height and Kelvin effects on $T_{sat}$ & essential (new physics)\\
+fig11 & $Nu\propto Pe^{1/2}$, 20--30\% below Levich & recommended (literature)\\
+fig04 & non-quasi-steady rise at high $Ja$ & recommended\\
+fig05 + fig06 & surface tension: shape, velocity, Kelvin effect & keep\\
+fig02, fig03 & velocity and trajectory & optional\\
+fig10 & flux linear in $Ja$ & optional\\
+fig12 & recoil negligible & one line instead of a figure\\
+fig14 & closure validated & backup\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\paragraph{Everything coherent?} Yes. All trends have the expected sign and
+three of them are quantitatively verified against simple theory: $t_c\propto1/Ja$,
+$t_c\propto\sqrt{Ga}$, $Nu\propto Pe^{1/2}$. The mass balance is exact. The points
+to state honestly are:
+\begin{enumerate}[leftmargin=*]
+\item the collapse time carries a numerical uncertainty of about 5--7\% at LEVEL 11 (slow convergence of the condensation rate);
+\item the late acceleration of the $Ja=1.5$ bubble is explained by a plausible argument (Kelvin impulse), not proven;
+\item recoil and the kinetic-energy term have no visible effect in this regime;
+\item the simulations are 2D planar, so absolute values are not those of a 3D bubble;
+\item the liquid dynamic pressure is left out of $T_{sat}$ (about 0.2--1\%).
+\end{enumerate}
+
+\paragraph{Still missing for the slides.} Field figures from the VTU files
+(now written every 0.1): domain sketch, interface shapes at several times,
+temperature field with the thermal boundary layer and wake, and interface shapes for the $Ga$ cases.
+Note that the velocity field \code{u} in the VTU files does not contain the
+inflow towards the bubble (it is carried by the face velocity only).
+
+\end{document}

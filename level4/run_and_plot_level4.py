@@ -9,6 +9,7 @@ Run from anywhere:
   python3 run_and_plot_level4.py --convergence       # ref case at LEVEL 9, 10, 11, 12
   python3 run_and_plot_level4.py --plots-only        # re-plot existing logs
   python3 run_and_plot_level4.py --skip-existing     # do not re-run finished cases
+  python3 run_and_plot_level4.py --snap-dt 0.05      # VTU snapshot interval (default 0.1)
 
 Outputs: logs in output/logs/, VTU snapshots in output/<case>/, figures in plots/.
 """
@@ -38,6 +39,9 @@ PR = 1.0
 ECL = 1.0e-4
 RHOR = 1000.0
 R0 = 0.5
+Y_INIT = 6.0          # initial bubble height (5.5 D above the closed bottom wall)
+SNAP_DT_DEFAULT = 0.1 # time between VTU snapshots
+SMOOTH_WINDOW = 0.1   # time window used to differentiate the logged trajectory
 
 # name, Ga, Bo, Pr, Ja, Cl, recoil, label
 # One-factor-at-a-time around the reference case of the write-up.
@@ -89,15 +93,15 @@ def case_by_name(name: str):
     raise ValueError(f"Unknown case: {name}")
 
 
-def run_one(run_name: str, level: int, case, skip_existing: bool) -> None:
+def run_one(run_name: str, level: int, case, skip_existing: bool, snap_dt: float) -> None:
     _, ga, bo, pr, ja, cl, recoil, _ = case
     log_path = LOGS_DIR / f"{run_name}.txt"
     if skip_existing and log_path.exists() and "# STOP" in log_path.read_text(errors="replace"):
         print(f"[run] keeping existing log: {log_path.name}")
         return
-    # CLI: [LEVEL] [Ga] [Bo] [Pr] [Ja] [Cl] [EcL] [casename] [recoil] [L0]
+    # CLI: [LEVEL] [Ga] [Bo] [Pr] [Ja] [Cl] [EcL] [casename] [recoil] [L0] [y_init] [snap_dt]
     cmd = [str(EXECUTABLE), str(level), str(ga), str(bo), str(pr), str(ja),
-           str(cl), str(ECL), run_name, str(recoil), str(DOMAIN)]
+           str(cl), str(ECL), run_name, str(recoil), str(DOMAIN), str(Y_INIT), str(snap_dt)]
     print(f"[run] {run_name}: LEVEL={level} Ga={ga:g} Bo={bo:g} Pr={pr:g} "
           f"Ja={ja:g} Cl={cl:g} recoil={recoil:g}")
     with log_path.open("w") as log:
@@ -105,16 +109,27 @@ def run_one(run_name: str, level: int, case, skip_existing: bool) -> None:
     print(f"[run] {run_name} finished")
 
 
-def run_all(jobs: list[tuple[str, int, tuple]], n_parallel: int, skip_existing: bool) -> None:
+def run_all(jobs: list[tuple[str, int, tuple]], n_parallel: int, skip_existing: bool,
+            snap_dt: float) -> None:
     LOGS_DIR.mkdir(parents=True, exist_ok=True)
     with ThreadPoolExecutor(max_workers=n_parallel) as pool:
-        futures = [pool.submit(run_one, name, lvl, case, skip_existing)
+        futures = [pool.submit(run_one, name, lvl, case, skip_existing, snap_dt)
                    for name, lvl, case in jobs]
         for fut in futures:
             fut.result()
 
 
-def parse_log(path: Path) -> dict[str, np.ndarray]:
+def smooth_in_time(t: np.ndarray, y: np.ndarray, window: float) -> np.ndarray:
+    """Centred moving average of y over a time window (t is not uniform)."""
+    out = np.empty_like(y)
+    lo = np.searchsorted(t, t - window / 2.0, side="left")
+    hi = np.searchsorted(t, t + window / 2.0, side="right")
+    csum = np.concatenate(([0.0], np.cumsum(y)))
+    out[:] = (csum[hi] - csum[lo]) / np.maximum(hi - lo, 1)
+    return out
+
+
+def parse_log(path: Path, ga: float | None = None) -> dict[str, np.ndarray]:
     rows = []
     with path.open("r", errors="replace") as stream:
         for line in stream:
@@ -131,10 +146,20 @@ def parse_log(path: Path) -> dict[str, np.ndarray]:
         data["mdot_mean"] = data["mdot_tot"] / lg
         data["source_int"] = data["mdot_tot"] * (RHOR - 1.0)
         data["dAdt_num"] = np.gradient(data["Aire"], data["t"])
+        # Rise velocity of the bubble = time derivative of its centroid height.
+        # The vapour-averaged velocity Vel_y also contains the internal vapour
+        # flow driven by the expansion source and overestimates the rise
+        # velocity (by 2 to 15 % depending on Ja).
+        t = data["t"]
+        data["U_rise"] = smooth_in_time(t, np.gradient(data["Pos_y"], t), SMOOTH_WINDOW)
+        # Bubble Peclet number Pe = U D_eq / alpha_l, alpha_l = 1/(Ga Pr)
+        if ga is not None:
+            d_eq = 2.0 * R0 * data["R_norm"]
+            data["Pe"] = data["U_rise"] * d_eq * ga * PR
         # Below 2% of the initial volume the bubble spans only a few cells and
         # its vapour-averaged velocity is dominated by the condensation inflow.
         tiny = data["V_rat"] < 0.02
-        for key in ("Vel_y", "Vel_x", "Re", "Chi", "Nu"):
+        for key in ("Vel_y", "Vel_x", "U_rise", "Pe", "Re", "Chi", "Nu"):
             if key in data:
                 data[key] = np.where(tiny, np.nan, data[key])
     return data
@@ -147,7 +172,8 @@ def load(names: list[str]) -> dict[str, dict[str, np.ndarray]]:
         if not path.exists():
             print(f"[plots] no log for {name}")
             continue
-        d = parse_log(path)
+        ga = case_by_name(name.split("_L")[0])[1] if not name.startswith("ref_L") else 50.0
+        d = parse_log(path, ga)
         if d.get("t") is not None and d["t"].size:
             out[name] = d
     return out
@@ -179,11 +205,11 @@ def generate_plots(data) -> None:
     ja = ["Ja_low", "ref", "Ja_high"]
     plot_series(data, ja, "R_norm", r"$R_{eq}/R_0$",
                 "Bubble shrinkage: Jakob number", "fig01_radius_Ja.png")
-    plot_series(data, ja, "Vel_y", r"$U_{b}^*$",
+    plot_series(data, ja, "U_rise", r"$U_{b}^* = dy_b/dt$",
                 "Rise velocity during condensation", "fig02_velocity_Ja.png")
     plot_series(data, ja, "Pos_y", r"$y_b^*$",
                 "Bubble trajectory", "fig03_trajectory_Ja.png")
-    plot_series(data, ja, "Vel_y", r"$U_b^*$", "Rise velocity vs bubble size",
+    plot_series(data, ja, "U_rise", r"$U_b^* = dy_b/dt$", "Rise velocity vs bubble size",
                 "fig04_velocity_vs_radius_Ja.png",
                 xkey="R_norm", xlabel=r"$R_{eq}/R_0$")
     plot_series(data, ["Bo_low", "ref"], "R_norm", r"$R_{eq}/R_0$",
@@ -200,8 +226,24 @@ def generate_plots(data) -> None:
     plot_series(data, ja, "mdot_mean", r"$\langle \dot m^*\rangle_\Gamma$",
                 "Mean interfacial mass flux (< 0: condensation)",
                 "fig10_mass_flux_Ja.png")
-    plot_series(data, ja, "Nu", r"$Nu$", "Interfacial Nusselt number",
-                "fig11_nusselt_Ja.png")
+    # Nusselt number vs bubble Peclet number, compared with the boundary-layer
+    # (Boussinesq / Levich) result for a clean interface in potential flow,
+    # Nu = (2/sqrt(pi)) Pe^(1/2). Ja and Ga cases should fall on one curve.
+    fig, ax = plt.subplots(figsize=(7.2, 4.6))
+    for name in ["Ja_low", "ref", "Ja_high", "Ga_low", "Ga_high"]:
+        if name not in data:
+            continue
+        d = data[name]
+        ok = (d["t"] > 0.5) & (d["Pe"] > 1.0) & np.isfinite(d["Nu"])
+        ax.plot(d["Pe"][ok], d["Nu"][ok], color=COLORS[name], label=case_by_name(name)[7])
+    pe = np.logspace(0, np.log10(500.0), 50)
+    ax.plot(pe, 2.0 / np.sqrt(np.pi) * np.sqrt(pe), "k--", lw=1.2,
+            label=r"$Nu = (2/\sqrt{\pi})\,Pe^{1/2}$ (potential flow)")
+    ax.set(xscale="log", yscale="log", xlabel=r"$Pe = U_b D_{eq}/\alpha_l$", ylabel=r"$Nu$",
+           title="Interfacial Nusselt number vs Peclet number")
+    ax.grid(True, which="both", alpha=0.25)
+    ax.legend(frameon=False)
+    savefig(fig, "fig11_nusselt_Pe.png")
     plot_series(data, ["ref", "recoil_off"], "R_norm", r"$R_{eq}/R_0$",
                 "Effect of the recoil pressure", "fig12_recoil.png")
 
@@ -238,7 +280,7 @@ def generate_convergence_plots(data) -> None:
     colors = {n: cmap(i / max(len(names) - 1, 1)) for i, n in enumerate(names)}
     for key, ylabel, fname in [("R_norm", r"$R_{eq}/R_0$", "conv01_radius.png"),
                                ("Pos_y", r"$y_b^*$", "conv02_trajectory.png"),
-                               ("Vel_y", r"$U_b^*$", "conv03_velocity.png")]:
+                               ("U_rise", r"$U_b^* = dy_b/dt$", "conv03_velocity.png")]:
         plot_series(data, names, key, ylabel, "Mesh convergence (reference case)",
                     fname, labels=labels, colors=colors)
 
@@ -252,13 +294,21 @@ def write_summary(data, filename: str = "case_summary.csv") -> None:
     path = OUTDIR / filename
     with path.open("w", newline="") as stream:
         w = csv.writer(stream)
-        w.writerow(["case", "t_end", "t_collapse(V/V0<5%)", "y_collapse",
-                    "max_Vel_y", "min_Tsat", "max_Tsat"])
+        w.writerow(["case", "t_end", "t_collapse(V/V0<5%)", "y_collapse", "rise_collapse",
+                    "max_U_rise", "max_Vel_y", "min_Tsat", "max_Tsat",
+                    "max_recoil_over_laplace"])
         for name, d in data.items():
             tc = collapse_time(d)
             yc = float(np.interp(tc, d["t"], d["Pos_y"])) if np.isfinite(tc) else float("nan")
-            w.writerow([name, d["t"][-1], tc, yc, np.nanmax(d["Vel_y"]),
-                        np.nanmin(d["Tsat"]), np.nanmax(d["Tsat"])])
+            # Recoil pressure mdot^2 (1/rho_v - 1/rho_l) relative to the Laplace
+            # pressure 2 pi / (Bo L_G) (shows why the recoil term is negligible).
+            bo = case_by_name(name.split("_L")[0])[2] if not name.startswith("ref_L") else 4.0
+            recoil = d["mdmax"] ** 2 * (RHOR - 1.0)
+            laplace = 2.0 * np.pi / (bo * np.where(d["L_G"] > 1e-8, d["L_G"], np.nan))
+            ratio = np.nanmax(np.where(d["V_rat"] > 0.02, recoil / laplace, np.nan))
+            w.writerow([name, d["t"][-1], tc, yc, yc - d["Pos_y"][0],
+                        np.nanmax(d["U_rise"]), np.nanmax(d["Vel_y"]),
+                        np.nanmin(d["Tsat"]), np.nanmax(d["Tsat"]), ratio])
     print(f"[summary] wrote {path}")
 
 
@@ -272,6 +322,8 @@ def main() -> None:
                         help="run/plot the reference case at LEVEL 9 to 12")
     parser.add_argument("--plots-only", action="store_true")
     parser.add_argument("--skip-existing", action="store_true")
+    parser.add_argument("--snap-dt", type=float, default=SNAP_DT_DEFAULT,
+                        help="time between VTU snapshots")
     args = parser.parse_args()
 
     configure_matplotlib()
@@ -285,7 +337,7 @@ def main() -> None:
 
     if not args.plots_only:
         compile_code()
-        run_all(jobs, args.jobs, args.skip_existing)
+        run_all(jobs, args.jobs, args.skip_existing, args.snap_dt)
 
     data = load([j[0] for j in jobs])
     if not data:

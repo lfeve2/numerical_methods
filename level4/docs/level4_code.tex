@@ -1,0 +1,815 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs,tabularx,array}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+
+\newcommand{\code}[1]{\texttt{\detokenize{#1}}}
+\newcommand{\bu}{\mathbf{u}}
+\newcommand{\bn}{\mathbf{n}}
+\newcommand{\md}{\dot m}
+\newcommand{\dd}{\,\mathrm{d}}
+
+\lstset{
+  language=C,
+  basicstyle=\ttfamily\footnotesize,
+  keywordstyle=\color{blue!60!black}\bfseries,
+  commentstyle=\color{green!40!black}\itshape,
+  stringstyle=\color{red!50!black},
+  numbers=left, numberstyle=\tiny\color{gray}, numbersep=6pt,
+  frame=single, rulecolor=\color{gray!50},
+  breaklines=true, columns=fullflexible, keepspaces=true,
+  showstringspaces=false, morekeywords={event,foreach,foreach_face,foreach_dimension,scalar,vector,face,coord,reduction,bool}
+}
+
+\title{Numerical Methods project -- Level 4\\[4pt]
+\large The code: \texttt{level4\_phase\_change.c}, \texttt{run.sh} and \texttt{run\_and\_plot\_level4.py}}
+\author{}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+This document explains, line by line, the Level 4 solver and its campaign/plot
+script. For each block it gives what the code does, why, and which equation of
+the theory document (\code{level4_theory.tex}) it implements. Line numbers and
+excerpts are those of the current files. The last sections list the
+verification performed, the numerical approximations, and the bugs of the
+previous version that were corrected.
+\end{abstract}
+
+\tableofcontents
+\newpage
+
+%=====================================================================
+\section{Files and how to run}
+%=====================================================================
+\begin{center}
+\begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{5.3cm}>{\raggedright\arraybackslash}X}
+\toprule
+File & Role\\
+\midrule
+\code{level4/code/level4_phase_change.c} & the solver (Basilisk C), 561 lines\\
+\code{level4/run.sh} & compiles the solver to \code{bin/level4} and runs one case; the log is written to \code{output/logs/<case>.txt}\\
+\code{level4/run_and_plot_level4.py} & runs the whole campaign (in parallel), parses the logs, makes every figure and the CSV summaries\\
+\code{level4/output/logs/} & one text log per run\\
+\code{level4/output/<case>/} & VTU snapshots \code{bubble_NNNN.vtu} (ParaView)\\
+\code{level4/output/case_summary.csv}, \code{convergence_summary.csv} & one line per run (collapse time, height, velocities, $T_{sat}$ range, recoil/Laplace)\\
+\code{level4/plots/} & \code{fig01}--\code{fig14}, \code{conv01}--\code{conv03}\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\paragraph{Command line of the solver.}
+\begin{lstlisting}[language=bash,numbers=none]
+./bin/level4 [LEVEL] [Ga] [Bo] [Pr] [Ja] [Cl] [EcL] [casename] [recoil] [L0] [y_init] [snap_dt]
+# defaults (run.sh without arguments):
+./bin/level4 11 50 4 1 0.6 0.02 1e-4 ref 1 32 6 0.1
+\end{lstlisting}
+Every argument is optional (positional): missing ones keep the default value of
+lines 77--93. \code{recoil} is a factor (1 = on, 0 = off).
+
+\paragraph{Campaign.}
+\begin{lstlisting}[language=bash,numbers=none]
+cd level4
+python3 run_and_plot_level4.py --jobs 5            # 9 cases at LEVEL 11
+python3 run_and_plot_level4.py --convergence --jobs 4   # ref at LEVEL 9,10,11,12
+python3 run_and_plot_level4.py --plots-only        # re-plot from existing logs
+\end{lstlisting}
+Other options: \code{--cases ref Ja_low} (subset), \code{--level N},
+\code{--skip-existing} (keep logs that already end with \texttt{\# STOP}),
+\code{--snap-dt 0.05} (VTU interval).
+
+%=====================================================================
+\section{Basilisk background needed to read the code}
+%=====================================================================
+\subsection{Events and the order of a time step}
+A Basilisk program is a set of \emph{events}. The solver
+\code{navier-stokes/centered.h} defines the time step as a fixed sequence of
+events; the other headers add theirs. In one time step the order is:
+\begin{center}
+\code{vof} $\to$ \code{tracer_advection} $\to$ \code{tracer_diffusion} $\to$
+\code{properties} $\to$ \code{advection_term} $\to$ \code{viscous_term} $\to$
+\code{acceleration} $\to$ \code{projection} $\to$ \code{end_timestep} $\to$ \code{adapt}
+\end{center}
+\begin{itemize}[leftmargin=*]
+\item \code{vof} (from \code{two-phase.h}/\code{vof.h}) advects $f$ and the tracer $T$ with the face velocity \code{uf}.
+\item \code{tracer_diffusion}: our heat equation and phase change.
+\item \code{acceleration}: body/interfacial forces as face accelerations \code{a}
+  (surface tension from \code{tension.h}, gravity from \code{reduced.h}, recoil from us).
+\item \code{projection}: pressure Poisson equation, makes \code{uf} divergence-free,
+  and corrects the cell-centred velocity \code{u} with the pressure gradient.
+\end{itemize}
+\textbf{Rule used throughout}: when the user file defines an event with the
+same name as a library event, the user's event runs \emph{before} the
+library's. Our \code{projection} therefore runs just before the library
+projection, and our \code{end_timestep} just after it.
+
+\subsection{Fields and conventions}
+\begin{itemize}[leftmargin=*]
+\item \code{f}: liquid volume fraction ($f=1$ liquid). \code{rho1, mu1}: liquid; \code{rho2, mu2}: vapour.
+\item \code{u}: cell-centred velocity; \code{uf}: face velocity (used for all advection); \code{p}: pressure; \code{fm}, \code{cm}: face/cell metric (1 in 2D Cartesian); \code{alpha}: $1/\rho$ on faces.
+\item \code{interface_normal(point, f)}: MYC normal of the interface in the cell,
+  pointing from the liquid to the vapour (towards decreasing $f$).
+\item \code{plane_alpha(f, m)}: position of the PLIC line $\mathbf m\cdot\mathbf x=\alpha$ for the volume fraction $f$
+  (with $|m_x|+|m_y|=1$, in cell coordinates $[-1/2,1/2]^2$).
+\item \code{plane_area_center(m, alpha, &pc)}: length of the PLIC segment (in units of $\Delta$) and its centre \code{pc} (cell coordinates).
+\item \code{interpolate(T, x, y)}: bilinear interpolation of $T$ at any point; returns \code{nodata} outside the domain.
+\item \code{foreach()} loops over leaf cells; \code{Delta} is the cell size; \code{dv()} its area; \code{f[a,b]} a neighbour.
+\item Adaptive quadtree: LEVEL $N$ means a smallest cell $\Delta_{min}=L_0/2^N$. With $L_0=32$: LEVEL 11 gives $\Delta=1/64$, i.e.\ 64 cells per diameter.
+\end{itemize}
+
+\subsection{Reduced gravity}
+\code{reduced.h} does not add $\rho\mathbf g$ as a body force. It writes the
+gravity as an interfacial force (jump of $\rho\,\mathbf g\cdot(\mathbf x-\mathbf Z)$
+across the interface). The pressure \code{p} of the solver is then the
+pressure \emph{minus} the hydrostatic pressure of each phase, referred to the
+point $\mathbf Z$. We set $\mathbf Z=(0,y_0)$, so that $p=0$ corresponds to the liquid
+pressure at the starting height: this is $p_{ref}$ of the Clausius--Clapeyron law.
+
+%=====================================================================
+\section{The solver, block by block}
+%=====================================================================
+\subsection{Header comment (lines 1--41)}
+A Basilisk literate-programming comment: scales, dimensionless properties,
+all equations solved, definition of $Ja$, numerical method, command line. It
+must not contain the characters ``\code{*/}'' (they close the comment and
+break \code{qcc}); this is why the notation uses \code{rho_v/rho_l} and no stars.
+
+\subsection{Includes, constants, fields (lines 43--74)}
+\begin{lstlisting}[firstnumber=43]
+#include "navier-stokes/centered.h"
+
+// Harmonic mean for the dynamic viscosity
+#define mu(f) (1./(clamp(f,0,1)*(1./mu1 - 1./mu2) + 1./mu2))
+#include "two-phase.h"
+#include "tension.h"
+#include "reduced.h"
+#include "tracer.h"
+#include "diffusion.h"
+
+#define BASE_OUTDIR "output"
+
+#define RHOR 1000.
+#define MUR  100.
+#define R0   0.5
+
+// Thresholds on the volume fraction
+#define F_INT 1e-6   // interface cells: F_INT < f < 1 - F_INT
+#define F_VAP 1e-2
+\end{lstlisting}
+\begin{itemize}[leftmargin=*]
+\item \code{centered.h}: incompressible Navier--Stokes, projection method, adaptive time step (CFL + capillary).
+\item \code{mu(f)}: harmonic mean of the viscosity in mixed cells (as in Levels 1--3); must be defined before \code{two-phase.h}.
+\item \code{two-phase.h}: VOF $f$, density and viscosity from $f$. \code{tension.h}: surface tension (balanced-force, height-function curvature).
+\item \code{reduced.h}: gravity in reduced form (see above). \code{tracer.h}: advection of $T$ with $f$. \code{diffusion.h}: implicit multigrid diffusion solver.
+\item \code{RHOR}, \code{MUR}: density and viscosity ratios; \code{R0}: initial radius.
+\item \code{F_INT}: a cell is an interface cell if $10^{-6}<f<1-10^{-6}$. \code{F_VAP}: a cell is ``pure vapour'' if $f<10^{-2}$ (used to place the volume source and to average the vapour pressure).
+\item \code{LOG_EVERY} (line 63--65): log every 5 steps; can be changed at compile time with \code{-DLOG_EVERY=...}.
+\end{itemize}
+\begin{lstlisting}[firstnumber=67]
+scalar T[];
+scalar * tracers = {T};
+
+scalar m_dot[];      // interfacial mass flux mdot* (per unit interface area)
+scalar s_gamma[];    // interfacial length per cell volume (delta_Gamma)
+scalar S_div[];      // volume source  div u = S  (placed in the vapour)
+scalar phi_s[];      // expansion potential: lap(phi_s) = S_div
+scalar phi_r[];      // recoil pressure jump mdot^2 (1/rho_v - 1/rho_l)
+\end{lstlisting}
+\code{T} is declared as a tracer so that \code{vof.h} advects it consistently with $f$.
+The five new fields are the discrete versions of $\md$, $\delta_\Gamma$, $S$,
+the expansion potential $\phi_s$ and the recoil jump.
+
+\subsection{Parameters and global state (lines 76--104)}
+\begin{lstlisting}[firstnumber=77]
+double Ga    = 50.0;
+double Bo    = 4.0;
+double Pr    = 1.0;
+double Ja    = 0.60;
+double Cl    = 0.02;
+double EcL   = 1e-4;
+double recoil_factor = 1.0;   // 1 = recoil pressure on, 0 = off
+
+double domain_size = 32.0;
+double y_init = 6.0;    // initial height: far enough from the closed bottom wall
+double snap_dt = 0.1;   // time between VTU snapshots
+double t_end  = 25.0;
+
+// Thickness of the initial thermal boundary layer (resolution independent)
+double delta_T0 = 0.1;
+
+int LEVEL = 11;
+\end{lstlisting}
+Reference case, domain, start height, VTU interval, maximum time, thickness
+$\delta_0$ of the initial thermal layer, maximum refinement level. Lines 97--102 hold the bubble state shared between events:
+\code{T_sat} (uniform saturation temperature), \code{p_vap} (closure vapour pressure),
+\code{mdot_int} $=\oint\md\dd l$, \code{source_int} $=\int S\dd V$,
+\code{source_placed_ratio}. Line 104: \code{mgphi}, statistics of the $\phi_s$ Poisson solve (iterations logged).
+
+\subsection{Boundary conditions (lines 106--110)}
+\begin{lstlisting}[firstnumber=106]
+// Open top boundary, free-slip walls on the other sides (Basilisk default)
+u.n[top]  = neumann(0.);
+p[top]    = dirichlet(0.);
+pf[top]   = dirichlet(0.);
+phi_s[top] = dirichlet(0.);
+\end{lstlisting}
+Open top: zero normal gradient of the normal velocity and $p=0$ (also for
+\code{pf}, the pressure used in the prediction step). The liquid that replaces
+the condensed volume enters here: it is mandatory because $\int_\Omega S\dd V\neq0$
+(theory, Section 4.5). $\phi_s=0$ on top makes its Poisson problem well posed
+and lets the expansion flow leave/enter through the top. Bottom and sides keep
+the Basilisk default: impermeable free-slip walls.
+
+\subsection{VTU writer (lines 112--163)}
+\code{output_vtu_ascii} writes an ASCII VTK unstructured grid: each leaf cell
+is a quad (VTK type 9) with 4 points, followed by the cell data (scalars, then
+vectors with a zero third component). It is the same writer as in Levels 1--3.
+
+\subsection{\code{main} (lines 165--206)}
+\begin{lstlisting}[firstnumber=184]
+  size (domain_size);
+  origin (-L0/2., 0.);
+  init_grid (64);
+
+  rho1 = 1.;
+  rho2 = 1. / RHOR;
+  mu1  = 1. / Ga;
+  mu2  = 1. / (MUR * Ga);
+  f.sigma = 1. / Bo;
+
+  // Reduced gravity: p is the pressure minus the liquid hydrostatic pressure,
+  // referenced at the initial bubble height (p_ref = liquid pressure at y_init).
+  G.y = -1.;
+  Z.y = y_init;
+
+  TOLERANCE = 1e-5;
+\end{lstlisting}
+\begin{itemize}[leftmargin=*]
+\item Lines 166--177: read the command line (12 optional arguments).
+\item Lines 179--182: create \code{output/<casename>/}.
+\item Domain $x\in[-16,16]$, $y\in[0,32]$; initial uniform grid $64\times64$ (LEVEL 6), refined in \code{init}.
+\item Dimensionless properties: $\rho_l=1$, $\rho_v=10^{-3}$, $\mu_l=1/Ga$, $\mu_v=1/(100Ga)$, $\sigma=1/Bo$.
+\item $\mathbf G=(0,-1)$: gravity of unit magnitude; $\mathbf Z=(0,y_0)$: reference point of the reduced pressure.
+\item \code{TOLERANCE}: tolerance of the multigrid Poisson solvers (pressure and diffusion).
+\item Lines 201--204: header line of the log (resolution, $D/\Delta$, all parameters).
+\end{itemize}
+
+\subsection{Initial condition: \code{event init} (lines 215--225)}
+\begin{lstlisting}[firstnumber=215]
+event init (t = 0) {
+  refine (sq(x) + sq(y - y_init) - sq(R0 + 0.3) < 0 && level < LEVEL);
+  fraction (f, sq(x) + sq(y - y_init) - sq(R0));
+
+  T_sat = 1. + Cl * (1. / (Bo * R0));
+  foreach() {
+    double r = sqrt (sq(x) + sq(y - y_init));
+    T[] = r <= R0 ? T_sat : T_sat * erfc ((r - R0) / delta_T0);
+    m_dot[] = s_gamma[] = S_div[] = phi_s[] = phi_r[] = 0.;
+  }
+}
+\end{lstlisting}
+\begin{itemize}[leftmargin=*]
+\item Line 216: refine to the maximum level inside a disc of radius $R_0+0.3$ around the bubble.
+\item Line 217: $f$ from the level-set function $x^2+(y-y_0)^2-R_0^2$ (positive outside, so $f=1$ in the liquid).
+\item Line 219: $T_{sat,0}=1+Cl/(Bo\,R_0)$: saturation including the Laplace overpressure.
+\item Line 222: $T=T_{sat,0}$ in the bubble, erfc layer of thickness $\delta_0=0.1$ in the liquid (mesh independent).
+\item Line 223: all phase-change fields start at zero.
+\end{itemize}
+
+\subsection{Saturation temperature: \code{update_saturation()} (lines 244--284)}
+Called at the beginning of \code{tracer_diffusion}, i.e.\ once per time step,
+with the $\md$ of the previous step.
+\begin{lstlisting}[firstnumber=246]
+void update_saturation (void) {
+  double LG = 0., yG = 0., m2 = 0.;
+  foreach (reduction(+:LG) reduction(+:yG) reduction(+:m2))
+    if (f[] > F_INT && f[] < 1. - F_INT) {
+      coord m = interface_normal (point, f);
+      double nn = 0.;
+      foreach_dimension()
+        nn += fabs (m.x);
+      if (nn > 0.) {
+        foreach_dimension()
+          m.x /= nn;
+        coord pc;
+        double alpha = plane_alpha (f[], m);
+        double dl = plane_area_center (m, alpha, &pc) * Delta;
+        LG += dl;
+        yG += (y + pc.y * Delta) * dl;
+        m2 += sq(m_dot[]) * dl;
+      }
+    }
+
+  if (LG > 0.) {
+    yG /= LG;
+    m2 /= LG;
+    p_vap = - (yG - y_init) + 2. * M_PI / (Bo * LG)
+      - recoil_factor * m2 * (1. / rho2 - 1. / rho1);
+    T_sat = 1. + Cl * p_vap;
+  }
+\end{lstlisting}
+\begin{itemize}[leftmargin=*]
+\item Lines 248--264: loop over interface cells. The normal is normalised so that $|m_x|+|m_y|=1$
+  (convention of \code{plane_alpha}); the PLIC segment gives its length \code{dl}
+  and its centre. Sums: $L_\Gamma=\sum\dd l$, $y_\Gamma=\sum y\dd l/L_\Gamma$, $\langle\md^2\rangle$.
+\item Lines 269--270: closure $p_v=-(y_\Gamma-y_0)+2\pi/(Bo\,L_\Gamma)-\langle\md^2\rangle(1/\rho_v-1/\rho_l)$ (theory, eq.\ for $p_v$).
+\item Line 271: Clausius--Clapeyron $T_{sat}=1+Cl\,p_v$.
+\end{itemize}
+\begin{lstlisting}[firstnumber=274]
+  // Diagnostic: vapour pressure from the Navier-Stokes solution
+  double pv = 0., vol = 0.;
+  foreach (reduction(+:pv) reduction(+:vol))
+    if (f[] < F_VAP) {
+      double dv = (1. - f[]) * dv();
+      pv  += (p[] + rho2 * G.y * (y - Z.y)) * dv;
+      vol += dv;
+    }
+  if (vol > 0.)
+    p_vap_num = pv / vol;
+}
+\end{lstlisting}
+Check only (never used): volume average of the true vapour pressure in pure
+vapour cells (the reduced pressure plus the vapour hydrostatic part). Logged as \code{p_vnum}.
+
+\subsection{Heat transfer and phase change: \code{event tracer_diffusion} (lines 294--419)}
+This event is the core of the model. It runs after \code{vof} has advected $f$ and $T$.
+
+\subsubsection*{(a) Implicit diffusion with the vapour held at $T_{sat}$ (lines 295--312)}
+\begin{lstlisting}[firstnumber=294]
+event tracer_diffusion (i++) {
+  update_saturation ();
+
+  double alpha_l = 1. / (Ga * Pr);
+  double lambda = 1e3 / dt;
+  scalar r_pen[], b_pen[];
+  foreach() {
+    bool vap = f[] < 0.5;
+    r_pen[] = vap ? lambda * T_sat : 0.;
+    b_pen[] = vap ? - lambda : 0.;
+  }
+  face vector D[];
+  foreach_face()
+    D.x[] = alpha_l * fm.x[];
+  diffusion (T, dt, D, r = r_pen, beta = b_pen);
+
+  foreach()
+    if (f[] < 0.5)
+      T[] = T_sat;
+\end{lstlisting}
+\code{diffusion()} solves implicitly $\partial_tT=\nabla\cdot(D\nabla T)+\beta T+r$.
+With $r=\lambda T_{sat}$ and $\beta=-\lambda$ in vapour cells ($f<1/2$), the added
+term is $\lambda(T_{sat}-T)$ with $\lambda=1000/\Delta t$: it pins the vapour to
+$T_{sat}$ \emph{inside} the solve, so the liquid next to the interface diffuses
+against the correct Dirichlet value. Lines 310--312 then set the vapour cells
+exactly to $T_{sat}$. $D=\alpha_l$ everywhere (the value in the vapour does not matter since $T$ is imposed there).
+
+\subsubsection*{(b) Interfacial mass flux $\md$ (lines 314--358)}
+\begin{lstlisting}[firstnumber=315]
+  double inv_rho_diff = 1. / rho2 - 1. / rho1;
+  double coef = (rho2 / rho1) * Ja * alpha_l;
+  foreach() {
+    m_dot[] = 0.;
+    s_gamma[] = 0.;
+    if (f[] > F_INT && f[] < 1. - F_INT) {
+      coord m = interface_normal (point, f);   // points towards the vapour
+      double nn = 0.;
+      foreach_dimension()
+        nn += fabs (m.x);
+      if (nn > 0.) {
+        foreach_dimension()
+          m.x /= nn;
+        double alpha = plane_alpha (f[], m);
+        coord pc;
+        double seg = plane_area_center (m, alpha, &pc); // length / Delta
+        double mn = sqrt (sq(m.x) + sq(m.y));
+        coord nl = {- m.x / mn, - m.y / mn};            // into the liquid
+
+        // Interface point (PLIC segment centre)
+        double xi = x + pc.x * Delta, yi = y + pc.y * Delta;
+        double h = 1.5 * Delta;
+        double T1 = interpolate (T, xi + h * nl.x, yi + h * nl.y);
+        double T2 = interpolate (T, xi + 2. * h * nl.x, yi + 2. * h * nl.y);
+        double dTdn;
+        if (T1 != nodata && T2 != nodata)
+          dTdn = (- 3. * T_sat + 4. * T1 - T2) / (2. * h);
+        else if (T1 != nodata)
+          dTdn = (T1 - T_sat) / h;
+        else
+          dTdn = 0.;
+\end{lstlisting}
+\begin{itemize}[leftmargin=*]
+\item \code{coef} $=(\rho_v/\rho_l)\,Ja\,\alpha_l$: right-hand-side prefactor of the Stefan condition.
+\item The MYC normal points to the vapour; \code{nl} is the unit normal into the liquid ($\bn_l$).
+\item The interface point is the centre of the PLIC segment, not the cell centre.
+\item $T$ is sampled at distances $h=1.5\Delta$ and $2h=3\Delta$ from the interface into the liquid
+  (far enough to be outside the vapour cells that are pinned to $T_{sat}$).
+\item Line 341: second-order one-sided derivative with $T=T_{sat}$ at the interface:
+  $\partial T/\partial n_l=(-3T_{sat}+4T_1-T_2)/(2h)$.
+  Fallbacks: first order if $T_2$ is outside the domain, 0 if both are.
+\end{itemize}
+\begin{lstlisting}[firstnumber=347]
+        // Stefan condition with the latent kinetic-energy correction,
+        // w_k = mdot / rho_k (normal velocity relative to the interface)
+        double J = coef * dTdn, md = J;
+        for (int k = 0; k < 20; k++) {
+          double kin = 1. + 0.5 * EcL * sq(md) * (1. / sq(rho2) - 1. / sq(rho1));
+          md = J / kin;
+        }
+        m_dot[] = md;
+        s_gamma[] = seg / Delta;
+\end{lstlisting}
+Stefan condition $\md[1+\tfrac12Ec_L\md^2(1/\rho_v^2-1/\rho_l^2)]=J$, solved by
+fixed-point iteration (20 iterations; the correction is $\sim10^{-7}$, so it
+converges in one or two). \code{s_gamma} $=$ segment length $/\Delta^2$ = interface length per unit area of the cell: the discrete $\delta_\Gamma$.
+$\md<0$ when the liquid is colder than $T_{sat}$ (condensation).
+
+\subsubsection*{(c) Interface motion relative to the liquid (lines 365--367)}
+\begin{lstlisting}[firstnumber=365]
+  foreach()
+    if (m_dot[])
+      f[] = clamp (f[] - m_dot[] / rho1 * s_gamma[] * dt, 0., 1.);
+\end{lstlisting}
+Explicit step of the source term of $\partial_tf+\bu_l\cdot\nabla f=-(\md/\rho_l)\delta_\Gamma$.
+It is the small part of the shrinkage; the large part comes from the liquid inflow (next block).
+
+\subsubsection*{(d) Volume source in the vapour (lines 374--404)}
+\begin{lstlisting}[firstnumber=374]
+  scalar q[], nvap[];
+  foreach() {
+    q[] = m_dot[] * inv_rho_diff * s_gamma[] * dv(); // volume rate of the cell
+    int nv = 0;
+    if (q[])
+      for (int a = -1; a <= 1; a++)
+        for (int b = -1; b <= 1; b++)
+          if ((a || b) && f[a,b] < F_VAP)
+            nv++;
+    nvap[] = nv;
+  }
+
+  double qtot = 0., qplaced = 0.;
+  foreach (reduction(+:qtot) reduction(+:qplaced)) {
+    qtot += q[];
+    S_div[] = 0.;
+    if (f[] < F_VAP) {
+      double s = 0.;
+      for (int a = -1; a <= 1; a++)
+        for (int b = -1; b <= 1; b++)
+          if ((a || b) && nvap[a,b] > 0.)
+            s += q[a,b] / nvap[a,b];
+      S_div[] = s / dv();
+      qplaced += s;
+    }
+  }
+  double scale = fabs (qplaced) > 1e-30 ? qtot / qplaced : 0.;
+  foreach()
+    S_div[] *= scale;
+  source_int = qplaced * scale;
+  source_placed_ratio = fabs (qtot) > 1e-30 ? source_int / qtot : 1.;
+\end{lstlisting}
+\begin{enumerate}[leftmargin=*]
+\item Line 376: volume rate of each interface cell, $q=\md(1/\rho_v-1/\rho_l)\,\delta_\Gamma\,\dd V$ (negative for condensation).
+\item Lines 377--383: number of pure-vapour neighbours ($f<10^{-2}$) in its $3\times3$ block.
+\item Lines 387--399: each pure-vapour cell collects $q/n_{vap}$ from every interface neighbour; $S=\sum/\dd V$.
+\item Lines 400--402: global rescaling so that $\int S\dd V=\sum q$ exactly (an interface cell without pure-vapour neighbour would otherwise lose its share).
+\item Why in the vapour: the VOF interface is then advected by the liquid velocity, as required by the theory (Section 4.3 of the theory document).
+\end{enumerate}
+
+\subsubsection*{(e) Fallback for very small bubbles (lines 410--418)}
+\begin{lstlisting}[firstnumber=410]
+  if (fabs (qtot) > 1e-30 && source_int == 0.)
+    foreach()
+      if (m_dot[])
+        f[] = clamp (f[] - m_dot[] / rho2 * s_gamma[] * dt, 0., 1.);
+
+  double mi = 0.;
+  foreach (reduction(+:mi))
+    mi += m_dot[] * s_gamma[] * dv();
+  mdot_int = mi;
+\end{lstlisting}
+When the bubble no longer contains any pure-vapour cell (last few percent of
+its volume), no source can be placed: the vapour is then removed directly with
+the vapour-side interface speed $\md/\rho_v$. Lines 415--418: $\oint\md\dd l$, used by the
+closure, the log and the mass balance.
+
+\subsection{Recoil pressure: \code{event acceleration} (lines 427--446)}
+\begin{lstlisting}[firstnumber=427]
+event acceleration (i++) {
+  if (recoil_factor == 0.)
+    return 0;
+  double inv_rho_diff = 1. / rho2 - 1. / rho1;
+  foreach()
+    phi_r[] = recoil_factor * sq(m_dot[]) * inv_rho_diff;  // 0 away from the interface
+
+  face vector av = a;
+  foreach_face() {
+    if (f[] != f[-1] && fm.x[] > 0.) {
+      double phif =
+        (phi_r[] && phi_r[-1]) ? (phi_r[] + phi_r[-1]) / 2. :
+        phi_r[] ? phi_r[] : phi_r[-1];
+      av.x[] += alpha.x[] / fm.x[] * phif * (f[] - f[-1]) / Delta;
+    }
+  }
+}
+\end{lstlisting}
+The recoil jump $\phi_r=\md^2(1/\rho_v-1/\rho_l)$ is applied exactly like the
+surface tension in Basilisk (\code{iforce.h}): on every face where $f$ changes,
+the face acceleration receives $\alpha\,\phi\,\nabla f$, with $\phi$ the
+average of the non-zero neighbouring values. This produces the pressure jump of
+the momentum balance at the interface (balanced-force formulation).
+$\phi_r$ is zero (not \code{nodata}) outside interface cells: with \code{nodata},
+the values interpolated by the tree at refinement boundaries were huge but finite and blew up
+the LEVEL 11 run (bug found and fixed during testing).
+
+\subsection{Projection with a volume source (lines 456--465)}
+\begin{lstlisting}[firstnumber=456]
+event projection (i++) {
+  mgphi = poisson (phi_s, S_div, tolerance = TOLERANCE / 10.);
+  foreach_face()
+    uf.x[] -= fm.x[] * face_gradient_x (phi_s, 0);
+}
+
+event end_timestep (i++) {
+  foreach_face()
+    uf.x[] += fm.x[] * face_gradient_x (phi_s, 0);
+}
+\end{lstlisting}
+Goal: $\nabla\cdot\bu_f^{n+1}=S$. Write $\bu_f=\bu_f^{sol}+\nabla\phi_s$ with $\nabla^2\phi_s=S$.
+\begin{enumerate}[leftmargin=*]
+\item Our \code{projection} (before the library's): solve $\nabla^2\phi_s=S$ (multigrid,
+  tolerance $10^{-6}$) and subtract $\nabla\phi_s$ from the predicted face velocity $\bu_f^*$.
+\item Library projection: solves $\nabla\cdot(\alpha\nabla p)=\nabla\cdot(\bu_f^*-\nabla\phi_s)/\Delta t=(\nabla\cdot\bu_f^*-S)/\Delta t$
+  and makes the face velocity divergence-free; corrects the centred velocity \code{u} with $\nabla p$.
+\item Our \code{end_timestep} (after the library's projection): add $\nabla\phi_s$ back. Then
+  $\nabla\cdot\bu_f^{n+1}=S$ exactly (up to the solver tolerance).
+\end{enumerate}
+$\bu_f^{n+1}$ is the velocity used at the next step to advect $f$, $T$ and
+momentum: the liquid really flows towards the bubble. Because $S$ is in the
+vapour, $\phi_s$ is harmonic in the liquid (a potential sink flow, $\approx Q/(2\pi r)$ far away).
+\textbf{Note}: the cell-centred velocity \code{u} is corrected only by
+$\nabla p$; the irrotational expansion part $\nabla\phi_s$ is carried by the face
+velocity \code{uf} only. Consequently the \code{u} written to the VTU files and
+averaged in the log does not contain the inflow (see Section~\ref{sec:approx}).
+
+\subsection{Mesh adaptation and output (lines 467--481)}
+\begin{lstlisting}[firstnumber=467]
+event adapt (i++) {
+  adapt_wavelet ({f, u.x, u.y, T}, (double[]){1e-3, 5e-3, 5e-3, 5e-3},
+                 LEVEL, 5);
+}
+
+event snapshot_vtu (t = 0; t += snap_dt; t <= t_end) {
+  int step = (int) round (t / snap_dt);
+\end{lstlisting}
+\begin{itemize}[leftmargin=*]
+\item Wavelet adaptation on $f$ (tolerance $10^{-3}$), $u_x,u_y,T$ ($5\times10^{-3}$); cell levels between 5 ($\Delta=1$) and LEVEL. The finest cells follow the interface, the thermal boundary layer and the wake. A LEVEL 11 run uses $10^4$--$2\times10^4$ cells instead of $2048^2$.
+\item VTU snapshot every \code{snap_dt} (default 0.1) with $f$, $T$, $p$, $\md$, $S$ and \code{u}, in \code{output/<case>/bubble_NNNN.vtu}, with \code{NNNN} $=t/$\code{snap_dt}.
+\end{itemize}
+
+\subsection{Diagnostics: \code{event logfile} (lines 494--561)}
+Every \code{LOG_EVERY}=5 steps, one line \code{t= ... | dt= ... | ...} is written to \code{stderr}:
+\begin{center}
+\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{2.3cm}>{\raggedright\arraybackslash}X}
+\toprule
+Key & Definition (line)\\
+\midrule
+\code{t}, \code{dt}, \code{n} & time, time step, number of leaf cells\\
+\code{Aire} & vapour area $A_b=\sum(1-f)\dd V$ (507)\\
+\code{V_rat} & $A_b/(\pi R_0^2)$ (534); $R_{eq}/R_0=\sqrt{V_{rat}}$\\
+\code{Pos_x, Pos_y} & vapour centroid $\sum x(1-f)\dd V/A_b$ (508--509, 524)\\
+\code{Vel_x, Vel_y} & vapour-averaged centred velocity (510--511)\\
+\code{Re} & $Vel_y\,Ga$ (539)\\
+\code{Chi} & $\sqrt{M_{xx}/M_{yy}}$ from second moments of the vapour in $f<1/2$ (526--536); 1 when $V_{rat}<0.02$\\
+\code{T_b} & mean temperature of the vapour (should equal $T_{sat}$)\\
+\code{Tsat, p_v} & closure values (\code{update_saturation})\\
+\code{p_vnum} & vapour pressure of the flow solution (check)\\
+\code{L_G} & interface length $\sum\delta_\Gamma\dd V$ (513)\\
+\code{mdot_tot} & $\oint\md\dd l$ (\code{mdot_int})\\
+\code{dAdt_pred} & $(1/\rho_v)\oint\md\dd l$ (540): predicted $\dd A_b/\dd t$\\
+\code{src_err} & $(\int S\dd V-\oint\md(1/\rho_v-1/\rho_l)\dd l)/\oint\ldots$ (541--542)\\
+\code{Nu} & $\bar q\,2R_{eq}/T_{sat}$ with $\bar q=\oint(-\md/\text{coef})\dd l/L_\Gamma$ (515, 537--538), i.e.\ the mean of $-\partial T/\partial n_l$ recovered from $\md$\\
+\code{umax, Smax, mdmax} & maxima of $|\bu|$, $|S|$, $|\md|$\\
+\code{mgp, mgphi} & multigrid iterations of the pressure and $\phi_s$ solves\\
+\bottomrule
+\end{tabularx}
+\end{center}
+Stop conditions (lines 553--560): total collapse $V_{rat}<0.005$ (after $t=0.1$),
+or bubble less than $2D$ from the top. Returning 1 from an event stops the run,
+and \texttt{\# STOP: ...} is written in the log (used by \code{--skip-existing}).
+
+%=====================================================================
+\section{One time step in order}
+%=====================================================================
+\begin{enumerate}[leftmargin=*]
+\item \code{vof}: $f$ and $T$ advected with $\bu_f$ (which contains the inflow $\nabla\phi_s$ of the previous step).
+\item \code{tracer_diffusion}: $T_{sat}$ from the closure (with $\md$ of the previous step) $\to$
+  implicit diffusion, vapour at $T_{sat}$ $\to$ $\md$ from the Stefan condition $\to$
+  $f$ update $-\md/\rho_l$ $\to$ source $S$ in the vapour (or fallback) $\to$ $\oint\md\dd l$.
+\item \code{properties}: $\rho$, $\mu$ from the new $f$.
+\item \code{advection_term}, \code{viscous_term}: momentum prediction.
+\item \code{acceleration}: surface tension, reduced gravity, recoil.
+\item \code{projection} (ours, then library): $\nabla^2\phi_s=S$, subtract $\nabla\phi_s$, pressure solve.
+\item \code{end_timestep}: add $\nabla\phi_s$, so $\nabla\cdot\bu_f=S$.
+\item \code{adapt}: refine/coarsen. \code{logfile}, \code{snapshot_vtu} when due.
+\end{enumerate}
+The coupling is explicit in time: $T_{sat}$ uses the interface geometry after
+advection and $\md$ of the previous step; the source $S$ of step $n$ moves the
+interface at step $n+1$.
+
+%=====================================================================
+\section{Theory $\leftrightarrow$ code map}
+%=====================================================================
+\begin{center}
+\renewcommand{\arraystretch}{1.3}
+\begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{4.8cm}}
+\toprule
+Equation (theory document) & Code\\
+\midrule
+$\nabla\cdot\bu=\md(1/\rho_v-1/\rho_l)\delta_\Gamma$ & 374--404 (S), 456--465 (projection)\\
+$\partial_tf+\bu_l\cdot\nabla f=-(\md/\rho_l)\delta_\Gamma$ & 365--367; fallback 410--413\\
+$p_v-p_l=\kappa/Bo-\md^2(1/\rho_v-1/\rho_l)$ & \code{tension.h} + 427--446\\
+Stefan condition with $Ec_L$ & 314--358\\
+$T_{sat}=1+Cl\,p_v$, closure for $p_v$ & 246--272\\
+Heat equation, vapour at $T_{sat}$ & 294--312\\
+Open top, free-slip walls & 106--110\\
+Initial condition ($T_{sat,0}$, erfc) & 215--225\\
+Gravity, $p_{ref}$ at $y_0$ & \code{reduced.h}, 196--197\\
+Mass balance $\dd A_b/\dd t=(1/\rho_v)\oint\md\dd l$ & 540 (log), \code{fig13}\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+%=====================================================================
+\section{The campaign and plot script \texttt{run\_and\_plot\_level4.py}}
+%=====================================================================
+\subsection{Constants (lines 28--70)}
+Paths (\code{HERE} = \code{level4/}), \code{LEVEL_DEFAULT}=11,
+\code{CONVERGENCE_LEVELS}=(9,10,11,12), \code{DOMAIN}=32, \code{PR}=1,
+\code{ECL}=$10^{-4}$, \code{RHOR}=1000, \code{R0}=0.5,
+\code{Y_INIT}=6, \code{SNAP_DT_DEFAULT}=0.1, \code{SMOOTH_WINDOW}=0.1
+(time window for the derivative of the trajectory), colours, and the regular
+expression that reads \code{key= value} pairs from a log line.
+
+\subsection{Cases (lines 51--61)}
+One-factor-at-a-time around the reference:
+\begin{center}
+\begin{tabular}{lcccccc}
+\toprule
+Name & $Ga$ & $Bo$ & $Pr$ & $Ja$ & $Cl$ & recoil\\
+\midrule
+\code{ref} & 50 & 4 & 1 & 0.6 & 0.02 & 1\\
+\code{Ja_low} & 50 & 4 & 1 & 0.2 & 0.02 & 1\\
+\code{Ja_high} & 50 & 4 & 1 & 1.5 & 0.02 & 1\\
+\code{Bo_low} & 50 & 0.5 & 1 & 0.6 & 0.02 & 1\\
+\code{Cl_zero} & 50 & 4 & 1 & 0.6 & 0 & 1\\
+\code{Cl_high} & 50 & 4 & 1 & 0.6 & 0.10 & 1\\
+\code{Ga_low} & 30 & 4 & 1 & 0.6 & 0.02 & 1\\
+\code{Ga_high} & 80 & 4 & 1 & 0.6 & 0.02 & 1\\
+\code{recoil_off} & 50 & 4 & 1 & 0.6 & 0.02 & 0\\
+\bottomrule
+\end{tabular}
+\end{center}
+With \code{--convergence}, the runs are \code{ref_L9} \ldots\ \code{ref_L12}
+(reference parameters at LEVEL 9--12).
+
+\subsection{Running (lines 81--120)}
+\code{compile_code}: \code{qcc -O2 -Wall -disable-dimensions} to \code{bin/level4}.
+\code{run_one}: builds the 12-argument command line, writes stdout+stderr to
+\code{output/logs/<run>.txt}; skips a run whose log already contains \texttt{\# STOP}
+if \code{--skip-existing}. \code{run_all}: thread pool of \code{--jobs} simulations.
+
+\subsection{Parsing a log: \code{parse_log} (lines 132--166)}
+Reads every line starting with \code{t=} into arrays, then derives:
+\begin{itemize}[leftmargin=*]
+\item \code{R_norm} $=\sqrt{V_{rat}}=R_{eq}/R_0$;
+\item \code{mdot_mean} $=\oint\md\dd l/L_\Gamma$ (mean interfacial flux);
+\item \code{source_int} $=\oint\md\dd l\,(\rho_l/\rho_v-1)$ (dimensionless with $\rho_l=1$);
+\item \code{dAdt_num}: measured $\dd A_b/\dd t$ (\code{np.gradient} of \code{Aire});
+\item \code{U_rise}: rise velocity $\dd y_b/\dd t$, \code{np.gradient} of \code{Pos_y}
+  smoothed by a centred moving average over 0.1 time units (\code{smooth_in_time}, lines 122--129);
+\item \code{Pe} $=U_{rise}\,D_{eq}\,Ga\,Pr$ with $D_{eq}=2R_0\sqrt{V_{rat}}$;
+\item masks: \code{Vel_y, Vel_x, U_rise, Pe, Re, Chi, Nu} set to NaN when $V_{rat}<0.02$
+  (the bubble spans only a few cells; these quantities are noise).
+\end{itemize}
+
+\subsection{Figures}
+\begin{center}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{4.6cm}>{\raggedright\arraybackslash}X}
+\toprule
+File & Content\\
+\midrule
+\code{conv01_radius} & $R_{eq}/R_0(t)$, ref, LEVEL 9--12\\
+\code{conv02_trajectory} & $y_b(t)$, LEVEL 9--12\\
+\code{conv03_velocity} & $\dd y_b/\dd t$, LEVEL 9--12\\
+\code{fig01_radius_Ja} & $R_{eq}/R_0(t)$, $Ja=0.2,0.6,1.5$\\
+\code{fig02_velocity_Ja} & $\dd y_b/\dd t$ vs $t$, $Ja$ sweep\\
+\code{fig03_trajectory_Ja} & $y_b(t)$, $Ja$ sweep\\
+\code{fig04_velocity_vs_radius_Ja} & $\dd y_b/\dd t$ vs $R_{eq}/R_0$, $Ja$ sweep\\
+\code{fig05_radius_Bo} & $R_{eq}/R_0(t)$, $Bo=0.5,4$\\
+\code{fig06_aspect_ratio_Bo} & $\chi(t)$, $Bo=0.5,4$\\
+\code{fig07_radius_Cl} & $R_{eq}/R_0(t)$, $Cl=0,0.02,0.1$\\
+\code{fig08_Tsat_Cl} & $T_{sat}(t)$, $Cl$ sweep\\
+\code{fig09_radius_Ga} & $R_{eq}/R_0(t)$, $Ga=30,50,80$\\
+\code{fig10_mass_flux_Ja} & $\langle\md\rangle_\Gamma(t)$, $Ja$ sweep\\
+\code{fig11_nusselt_Pe} & $Nu$ vs $Pe$ (log--log, $Ja$ and $Ga$ cases, $t>0.5$, $Pe>1$) with $Nu=(2/\sqrt\pi)Pe^{1/2}$\\
+\code{fig12_recoil} & $R_{eq}/R_0(t)$, recoil on/off\\
+\code{fig13_mass_balance} & measured $\dd A_b/\dd t$ vs $(1/\rho_v)\oint\md\dd l$, $Ja$ sweep\\
+\code{fig14_vapour_pressure_check} & closure $p_v$ vs solver \code{p_vnum}, ref\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{Summaries: \code{write_summary} (lines 293--313)}
+Columns of \code{case_summary.csv} / \code{convergence_summary.csv}:
+\code{case}, \code{t_end}, \code{t_collapse} (first time with $V_{rat}<5\%$),
+\code{y_collapse} (centroid height then), \code{rise_collapse} (height gained),
+\code{max_U_rise}, \code{max_Vel_y}, \code{min_Tsat}, \code{max_Tsat},
+\code{max_recoil_over_laplace} $=\max\big[\md_{max}^2(\rho_l/\rho_v-1)\big/\big(2\pi/(Bo\,L_\Gamma)\big)\big]$ over $V_{rat}>0.02$.
+
+%=====================================================================
+\section{Verification performed}
+%=====================================================================
+\begin{itemize}[leftmargin=*]
+\item \textbf{Mass balance}: measured $\dd A_b/\dd t$ lies on $(1/\rho_v)\oint\md\dd l$ for every $Ja$ (\code{fig13}).
+\item \textbf{Source conservation}: \code{src_err} $\le2\times10^{-15}$.
+\item \textbf{Mesh convergence} (reference, $y_0=6$):
+\begin{center}
+\begin{tabular}{ccccc}
+\toprule
+LEVEL & cells/$D$ & $t_c$ (5\%) & $y_b(t=3)$ & run time\\
+\midrule
+9 & 16 & 4.57 & 8.006 & 15 s\\
+10 & 32 & 4.13 & 8.054 & 45 s\\
+11 & 64 & 3.97 & 8.067 & $\approx3$ min\\
+12 & 128 & 3.87 & 8.066 & 9.5 min\\
+\bottomrule
+\end{tabular}
+\end{center}
+Monotone convergence; trajectory converged at LEVEL 11 ($<0.1\%$), collapse time 2.5\% from LEVEL 12 and about 5--7\% from the Richardson extrapolation (observed order about 0.7).
+\item \textbf{Robustness}: all 9 cases and 4 resolutions run to collapse without NaN or solver warnings.
+\item \textbf{New start height} $y_0=6$: collapse time unchanged, early negative velocity of the reference removed ($-0.010\to+0.002$).
+\item \textbf{Physical scalings}: $Ja\,t_c\approx$ const; $t_c\propto\sqrt{Ga}$; $Nu\propto Pe^{1/2}$; recoil/Laplace $\le3\times10^{-4}$.
+\end{itemize}
+The results in \code{output/} come from the campaign of 2026-12-06 with $y_0=6$ and a VTU snapshot every 0.1. The plots are explained in \code{level4_plots.tex}.
+
+%=====================================================================
+\section{Numerical approximations and known limitations}\label{sec:approx}
+%=====================================================================
+\begin{enumerate}[leftmargin=*]
+\item \textbf{Staircase vapour region}: the vapour is pinned to $T_{sat}$ on cells
+  with $f<1/2$, while the gradient is measured from the PLIC interface. The
+  mismatch (up to $\Delta/2$) is the main reason why the condensation rate
+  converges more slowly than the trajectory.
+\item \textbf{Source spreading}: equal weights over the $3\times3$ pure-vapour neighbours;
+  global conservation exact, local distribution approximate.
+\item \textbf{Centred velocity without the expansion part}: \code{u} is corrected by $\nabla p$ only;
+  $\nabla\phi_s$ lives only in \code{uf}. All advection uses \code{uf}, so the
+  kinematics are right, but the VTU field \code{u} and \code{Vel_y} do not show
+  the inflow (about 0.05 at the interface), and the momentum of this potential
+  flow is not in \code{u}. Writing $\nabla\phi_s$ to the VTU files would make the inflow visible.
+\item \textbf{$T_{sat}$ closure}: liquid dynamic pressure excluded (about 1\% on $T_{sat}$); explicit (lagged by one step).
+\item \textbf{Very small bubbles}: below 2\% of the initial volume the bubble spans a few cells;
+  fallback removal of the vapour, diagnostics masked.
+\item \textbf{Vapour-averaged velocity}: \code{Vel_y} is 2--15\% above $\dd y_b/\dd t$; the plots use $\dd y_b/\dd t$.
+\item \textbf{Time step}: adaptive (CFL and capillary limits from \code{centered.h}/\code{tension.h}); there is no extra phase-change limit, which is not needed here since $|\md/\rho_v|\Delta t\ll\Delta$.
+\end{enumerate}
+
+%=====================================================================
+\section{Bugs of the previous Level 4 version and fixes}
+%=====================================================================
+\begin{center}
+\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X}
+\toprule
+Previous version & Now\\
+\midrule
+\code{div_u} computed but only written to the output; flow divergence-free & $\nabla\cdot\bu_f=S$ imposed in the projection\\
+$Ja=c_p\Delta T/L_v$ (1000 times too strong), compensated by the missing sink & bubble $Ja$ with factor $\rho_v/\rho_l$\\
+Clausius--Clapeyron: Laplace counted twice, hydrostatic missing; or cell-by-cell clamped $T_{sat}$ & uniform $T_{sat}$ from the $p_v$ closure\\
+Vapour cooled by diffusion & vapour pinned to $T_{sat}$ (penalisation + reset)\\
+First-order gradient at the cell centre with the mixed-cell $T$ & 2nd-order one-sided from the PLIC interface\\
+Recoil as a smoothed body force with arbitrary $\rho_{mean}$ & interfacial jump as for surface tension\\
+Kinetic term with lab-frame velocities & $w_k=\md/\rho_k$\\
+$p=0$ on all walls, no outflow & open top, free-slip walls\\
+\code{mdot_tot} $=\sum\md\,\dd V$; Nusselt perimeter one $\Delta$ per cell & interface integrals with $\delta_\Gamma$ from PLIC\\
+Initial layer $2\Delta$ (mesh dependent) & erfc, $\delta_0=0.1$\\
+Two diverged source files, script with other parameters & one solver, one script, same parameters\\
+$48\times48$ at LEVEL 9 ($\approx11$ cells/$D$) & $32\times32$ at LEVEL 11 (64 cells/$D$)\\
+(own bug during testing) \code{nodata} in the recoil field $\to$ blow-up at LEVEL 11 & 0 outside the interface\\
+\bottomrule
+\end{tabularx}
+\end{center}
+Also fixed while preparing the re-run: start height $y_0=6$ (closed bottom wall
+effect), VTU interval as a parameter, rise velocity from the centroid, $Nu$ plotted against $Pe$.
+
+\end{document}

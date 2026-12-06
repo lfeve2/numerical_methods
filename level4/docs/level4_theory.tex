@@ -1,0 +1,654 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=2.3cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs,tabularx,array}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+
+\newcommand{\code}[1]{\texttt{\detokenize{#1}}}
+\newcommand{\bu}{\mathbf{u}}
+\newcommand{\bn}{\mathbf{n}}
+\newcommand{\bx}{\mathbf{x}}
+\newcommand{\bg}{\mathbf{g}}
+\newcommand{\md}{\dot m}
+\newcommand{\dd}{\,\mathrm{d}}
+\newcommand{\src}{\textsf{code}}
+\newcommand{\keybox}[1]{\begin{center}\fbox{\parbox{0.92\linewidth}{#1}}\end{center}}
+
+\title{Numerical Methods project -- Level 4\\[4pt]
+\large Theory: what changes from Level 3 to Level 4\\
+(rising vapour bubble with interfacial condensation, 2D planar)}
+\author{}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+This document gives every physical ingredient added between Level~3 and Level~4,
+with its derivation, its dimensionless form, its order of magnitude in our
+parameter range, and the place in the solver
+(\code{level4/code/level4_phase_change.c}) where it is implemented
+(given as ``\src: lines \ldots''). A companion document
+(\code{level4_code.tex}) explains the code itself. Line numbers refer to the
+current version of the solver.
+\end{abstract}
+
+\tableofcontents
+\newpage
+
+%=====================================================================
+\section{Notation and conventions}
+%=====================================================================
+\begin{itemize}[leftmargin=*]
+\item Subscripts $l$ and $v$: liquid and vapour. $\Gamma$: the interface.
+\item $f$: VOF volume fraction, $f=1$ in the liquid, $f=0$ in the vapour.
+\item $\bn$: unit normal to $\Gamma$ pointing \emph{from the liquid into the
+  vapour}. $\bn_l=-\bn$ points into the liquid.
+\item $\bu_\Gamma$: velocity of the interface. Only its normal component
+  $\bu_\Gamma\cdot\bn$ has a meaning.
+\item $\md$: interfacial mass flux (kg\,m$^{-2}$\,s$^{-1}$) \emph{from the liquid to the vapour}.
+  $\md>0$ is evaporation, $\md<0$ is condensation (our case).
+\item $\delta_\Gamma$: surface Dirac distribution of the interface. For a VOF
+  field, $\delta_\Gamma = |\nabla f|$ and $\nabla f = -\bn\,\delta_\Gamma$.
+\item $\kappa$: curvature, positive for a convex bubble ($\kappa=1/R$ for a circle in 2D).
+\item $T_\infty$: far-field liquid temperature; $T_{sat,ref}$: saturation
+  temperature at the reference pressure $p_{ref}$; $\Delta T = T_{sat,ref}-T_\infty$
+  is the subcooling.
+\end{itemize}
+
+%=====================================================================
+\section{Starting point: the Level 3 model}
+%=====================================================================
+\subsection{What the first presentation wrote}
+Slide 12 of the first presentation already displayed the full set of
+phase-change equations (divergence source, Stefan condition). The Level 3
+\emph{code} (\code{level3/code/level3_phase_change.c}) solved a much simpler model.
+
+\subsection{What the Level 3 code actually solved}
+\begin{enumerate}[leftmargin=*]
+\item \textbf{Divergence-free flow everywhere}: $\nabla\cdot\bu=0$. The condensed
+  vapour volume simply disappears; no liquid is drawn towards the bubble.
+\item \textbf{Empirical volume sink}: in each interface cell
+  ($10^{-4}<f<1-10^{-4}$) the liquid fraction is increased at the end of the
+  time step by
+  \begin{equation}
+    \delta f = Ja\,\alpha_l\,\frac{|\partial_n T|}{\Delta}\,\Delta t ,
+    \qquad \alpha_l=\frac{1}{Ga\,Pr},
+  \end{equation}
+  with $\partial_n T$ from a centred difference at the cell centre
+  (first order with respect to the interface position), applied only if
+  $|\partial_n T|>10^{-3}$.
+\item \textbf{Absolute value}: $|\partial_nT|$ means only condensation is possible.
+\item \textbf{Fixed saturation temperature}: $T=1$ in the vapour ($f<10^{-2}$),
+  independent of pressure.
+\item \textbf{Same thermal diffusivity in both phases}, initial temperature
+  $T=1-f$ (a sharp step at the interface).
+\item \textbf{Gravity} as a body force $-\rho g$ in the momentum equation,
+  closed (free-slip) walls on all four sides, bubble at $y=2.5$,
+  maximum refinement LEVEL 9 (16 cells per diameter).
+\item No pressure--temperature coupling, no recoil, no kinetic-energy term in
+  the energy balance.
+\end{enumerate}
+Level 3 is therefore a ``volume sink driven by the heat flux''. Level~4
+replaces it by the conservation laws written \emph{across} the interface
+(jump conditions) plus an interface thermodynamic law (Clausius--Clapeyron).
+
+%=====================================================================
+\section{Scales and dimensionless numbers}
+%=====================================================================
+\subsection{Scales (unchanged from Levels 1--3)}
+\begin{center}
+\begin{tabular}{ll}
+\toprule
+Quantity & Scale\\
+\midrule
+length & $D$ (so $R_0=0.5$)\\
+velocity & $U_0=\sqrt{gD}$\\
+time & $D/U_0=\sqrt{D/g}$\\
+pressure & $\rho_l U_0^2$\\
+density, viscosity & $\rho_l$, $\mu_l$\\
+temperature & $T^*=(T-T_\infty)/\Delta T$, so $T^*_\infty=0$, $T^*_{sat,ref}=1$\\
+mass flux (\textbf{new}) & $\md^*=\md/(\rho_l U_0)$\\
+\bottomrule
+\end{tabular}
+\end{center}
+Stars are dropped from now on: all quantities are dimensionless.
+
+\subsection{Dimensionless numbers}
+\begin{center}
+\renewcommand{\arraystretch}{1.5}
+\begin{tabular}{llll}
+\toprule
+Number & Definition & Meaning & Reference value\\
+\midrule
+$Ga$ & $\dfrac{\rho_l U_0 D}{\mu_l}$ & buoyancy / viscosity & 50\\
+$Bo$ & $\dfrac{\rho_l g D^2}{\sigma}$ & buoyancy / surface tension & 4\\
+$Pr$ & $\dfrac{\nu_l}{\alpha_l}$ & momentum / heat diffusivity & 1\\
+$Ja$ & $\dfrac{\rho_l c_{p,l}\Delta T}{\rho_v L_v}$ & sensible heat / latent heat (bubble def.) & 0.6\\
+$Cl$ (\textbf{new}) & $\dfrac{\rho_l U_0^2}{\Delta T}\dfrac{\dd T_{sat}}{\dd p}$ & pressure sensitivity of $T_{sat}$ & 0.02\\
+$Ec_L$ (\textbf{new}) & $\dfrac{U_0^2}{L_v}$ & kinetic energy / latent heat & $10^{-4}$\\
+$\rho_v/\rho_l$ & & density ratio & $10^{-3}$\\
+$\mu_v/\mu_l$ & & viscosity ratio & $10^{-2}$\\
+\bottomrule
+\end{tabular}
+\end{center}
+Resulting dimensionless properties: $\rho_l=1$, $\rho_v=10^{-3}$, $\mu_l=1/Ga$,
+$\mu_v=1/(100\,Ga)$, $\sigma=1/Bo$, $\alpha_l=1/(Ga\,Pr)$.
+Note that \textbf{$Ga$ also sets the thermal diffusivity}: a $Ga$ sweep at
+fixed $Pr$ changes the P\'eclet number $Pe=Ga\,Pr$ as well as the Reynolds number.
+
+\src: parameters lines 77--93, properties in \code{main} lines 188--192.
+
+\subsection{Choice of the Jakob number}
+Two definitions exist in the literature:
+\begin{equation}
+  Ja = \frac{\rho_l c_{p,l}\Delta T}{\rho_v L_v}\quad\text{(bubble Jakob number)},
+  \qquad
+  Ja_2 = \frac{c_{p,l}\Delta T}{L_v} = \frac{\rho_v}{\rho_l}\,Ja .
+\end{equation}
+We keep the bubble definition $Ja$ (as in Level 3 and in the literature on
+bubble growth/collapse, e.g.\ Plesset--Zwick, Florschuetz--Chao), because the
+bubble interface speed scales with $Ja$ (Section~\ref{sec:stefan-nd}). The
+coworker's write-up used $Ja_2$ with the numerical value $0.6$, which is
+$1000$ times too strong (see Appendix~\ref{app:writeup}).
+
+%=====================================================================
+\section{Mass jump: liquid inflow and interface motion}
+%=====================================================================
+\subsection{Mass conservation through the interface}
+The interface has no mass. What enters it from the liquid leaves it on the
+vapour side:
+\begin{equation}
+  \rho_l\,(\bu_l-\bu_\Gamma)\cdot\bn \;=\; \rho_v\,(\bu_v-\bu_\Gamma)\cdot\bn \;=\; \md .
+  \label{eq:mass-jump}
+\end{equation}
+It has two consequences.
+
+\paragraph{(a) Interface velocity seen from each phase.}
+\begin{equation}
+  \bu_\Gamma\cdot\bn \;=\; \bu_l\cdot\bn - \frac{\md}{\rho_l}
+  \;=\; \bu_v\cdot\bn - \frac{\md}{\rho_v}.
+  \label{eq:interface-speed}
+\end{equation}
+\paragraph{(b) Jump of the normal velocity.}
+\begin{equation}
+  (\bu_v-\bu_l)\cdot\bn = \md\left(\frac{1}{\rho_v}-\frac{1}{\rho_l}\right).
+\end{equation}
+Since $\rho_v\ll\rho_l$, this jump is about $\md/\rho_v$: 1000 times larger
+than $\md/\rho_l$. The tangential velocity remains continuous (no slip at the interface).
+
+\subsection{One-fluid continuity equation: the volume source}
+Basilisk solves one velocity field for both phases. Each phase is
+incompressible in its bulk, but a field that jumps by $[\bu\cdot\bn]$ across a
+surface has a divergence concentrated on that surface:
+\begin{equation}
+  \boxed{\;\nabla\cdot\bu = \md\left(\frac{1}{\rho_v}-\frac{1}{\rho_l}\right)\delta_\Gamma \equiv S\;}
+  \label{eq:divsource}
+\end{equation}
+Physical meaning: one kilogram of condensing vapour occupies
+$\rho_l/\rho_v=1000$ times less volume once it is liquid. That volume vanishes
+and the surrounding liquid must flow in to fill it. Seen from the liquid, the
+bubble is a \emph{sink} of strength
+$Q=\oint_\Gamma \md\,(1/\rho_v-1/\rho_l)\dd l<0$. In 2D, the induced
+inflow velocity decays like $|Q|/(2\pi r)$ at distance $r$.
+
+This is the main physical difference with Level~3, where $\nabla\cdot\bu=0$
+and the liquid never moved towards the bubble.
+
+\src: construction of $S$ lines 369--404 (placed in the vapour, exact global
+conservation line 400); imposition of $\nabla\cdot\bu_f=S$ in the projection lines 448--465.
+
+\subsection{Transport equation of the volume fraction}
+$f$ is a Heaviside function of the interface, so it is carried by the interface velocity:
+\begin{equation}
+  \frac{\partial f}{\partial t} + \bu_\Gamma\cdot\nabla f = 0 .
+\end{equation}
+Only the normal part of $\bu_\Gamma$ matters. Using $\nabla f=-\bn\,\delta_\Gamma$
+and the liquid-side form of~\eqref{eq:interface-speed}:
+\begin{equation}
+  \bu_\Gamma\cdot\nabla f = (\bu_\Gamma\cdot\bn)(\bn\cdot\nabla f)
+  = -\Big(\bu_l\cdot\bn-\frac{\md}{\rho_l}\Big)\delta_\Gamma
+  = \bu_l\cdot\nabla f + \frac{\md}{\rho_l}\delta_\Gamma ,
+\end{equation}
+so
+\begin{equation}
+  \boxed{\;\frac{\partial f}{\partial t} + \bu_l\cdot\nabla f = -\frac{\md}{\rho_l}\,\delta_\Gamma\;}
+  \label{eq:vof}
+\end{equation}
+Interpretation: if $f$ is advected by the \emph{liquid} velocity, which already
+contains the inflow towards the bubble, the only extra term is the small
+$-\md/\rho_l$ (1000 times smaller than the vapour-side term). For
+condensation ($\md<0$) it increases $f$.
+
+Consequence for the numerics: the source $S$ must not sit on the interface
+cells, otherwise the interface would be advected by an average of $\bu_l$ and
+$\bu_v$. It is placed in the pure-vapour cells next to the interface, so that
+the interface sees $\bu_l$.
+
+\src: $-\md/\rho_l$ term line 367; source moved into the vapour lines 374--399;
+fallback for very small bubbles (vapour-side form of \eqref{eq:interface-speed}) lines 410--413.
+
+\subsection{Bubble volume change (mass balance)}
+The bubble volume is $V_b=\int(1-f)\dd V$. Its outward normal is $-\bn$, so
+\begin{equation}
+  \frac{\dd V_b}{\dd t} = -\oint_\Gamma \bu_\Gamma\cdot\bn \dd l
+  = -\oint_\Gamma \bu_v\cdot\bn\dd l + \frac{1}{\rho_v}\oint_\Gamma\md\dd l .
+\end{equation}
+The vapour is incompressible in its bulk, so $\oint_\Gamma\bu_v\cdot\bn\dd l=0$ and
+\begin{equation}
+  \boxed{\;\frac{\dd V_b}{\dd t} = \frac{1}{\rho_v}\oint_\Gamma \md\dd l\;}
+  \label{eq:massbalance}
+\end{equation}
+In 2D $V_b$ is the bubble area $A_b$. This is the relation checked in
+\code{fig13_mass_balance.png} (measured $\dd A_b/\dd t$ against the
+right-hand side, logged as \code{dAdt_pred}, line 540).
+
+\subsection{Consequence for the boundary conditions}
+Integrating \eqref{eq:divsource} over the domain $\Omega$:
+\begin{equation}
+  \oint_{\partial\Omega}\bu\cdot\bn_{ext}\dd l = \int_\Omega S\dd V
+  = \Big(\frac{1}{\rho_v}-\frac{1}{\rho_l}\Big)\oint_\Gamma\md\dd l \;<0 .
+\end{equation}
+A net volume sink requires liquid to \emph{enter} through the boundary. With
+four closed walls (Level 3, and the coworker's version), the pressure equation
+has no solution. Level 4 uses an \textbf{open top} ($p=0$, zero normal
+gradient of the velocity) and free-slip walls elsewhere.
+
+\src: lines 106--110.
+
+%=====================================================================
+\section{Momentum jump: the recoil pressure}
+%=====================================================================
+\subsection{Derivation}
+The normal momentum flux through the interface contains the momentum carried
+by the mass flux, $\rho\,w^2$ with $w=(\bu-\bu_\Gamma)\cdot\bn=\md/\rho$, so
+$\rho w^2=\md^2/\rho$ on each side. The normal stress balance becomes
+\begin{equation}
+  p_l + \frac{\md^2}{\rho_l} = p_v + \frac{\md^2}{\rho_v} - \sigma\kappa
+  \quad(+\text{viscous normal stresses}),
+\end{equation}
+i.e.\ in dimensionless form
+\begin{equation}
+  \boxed{\;p_v - p_l = \frac{\kappa}{Bo} - \md^2\left(\frac{1}{\rho_v}-\frac{1}{\rho_l}\right)\;}
+  \label{eq:recoil}
+\end{equation}
+\begin{itemize}[leftmargin=*]
+\item First term: the Laplace pressure, already present in Levels 1--3.
+\item Second term: the \textbf{recoil pressure}. Fluid crossing the interface
+  changes speed from $\md/\rho_l$ to $\md/\rho_v$; the force that accelerates
+  it pushes back on the interface. It depends on $\md^2$, so it lowers the
+  vapour pressure for both condensation and evaporation.
+\item The jump of viscous stress is carried by the one-fluid viscous term
+  (variable viscosity); only the recoil must be added explicitly.
+\end{itemize}
+
+\subsection{Order of magnitude}
+From the Stefan condition (next section), $\md\sim(\rho_v/\rho_l)\,Ja\,\alpha_l\,|\partial_nT|$.
+With $\alpha_l=0.02$ and $|\partial_nT|\approx5$:
+\begin{equation}
+  \md \approx 10^{-3}\times0.6\times0.02\times5 \approx 6\times10^{-5},\qquad
+  \md^2\Big(\frac{1}{\rho_v}-\frac{1}{\rho_l}\Big)\approx 4\times10^{-6}
+  \;\ll\; \frac{1}{Bo\,R_0}=0.5 .
+\end{equation}
+The simulations confirm it: the maximum of recoil/Laplace over a run is
+$5\times10^{-5}$ (reference) and $3\times10^{-4}$ ($Ja=1.5$), and the
+\code{recoil_off} run is identical to the reference. Recoil matters only for
+violent phase change (very large $\md$, flash boiling, low pressure).
+
+\src: interfacial force in \code{event acceleration}, lines 427--446; also in $p_v$, line 270.
+
+%=====================================================================
+\section{Energy jump: the Stefan condition}
+%=====================================================================
+\subsection{Derivation}
+The total energy flux (enthalpy, kinetic energy and heat conduction) is
+continuous across the interface:
+\begin{equation}
+  \md\Big(h_l+\tfrac12 w_l^2\Big) + \mathbf{q}_l\cdot\bn
+  = \md\Big(h_v+\tfrac12 w_v^2\Big) + \mathbf{q}_v\cdot\bn ,
+\end{equation}
+so
+\begin{equation}
+  \md\left[h_v-h_l+\frac12\left(w_v^2-w_l^2\right)\right] = \mathbf{q}_l\cdot\bn-\mathbf{q}_v\cdot\bn .
+\end{equation}
+The kinetic energies use the velocities \textbf{relative to the interface},
+$w_k=(\bu_k-\bu_\Gamma)\cdot\bn=\md/\rho_k$. With lab-frame velocities the law
+would change with the observer's frame (it would not be Galilean invariant).
+Three simplifications:
+\begin{itemize}[leftmargin=*]
+\item $h_v-h_l=L_v$ (latent heat);
+\item the vapour is saturated and isothermal (Section~\ref{sec:thermal}), so $\mathbf{q}_v=0$;
+\item Fourier's law in the liquid: $\mathbf{q}_l\cdot\bn=-k_l\,\partial T/\partial n = k_l\,\partial T/\partial n_l$.
+\end{itemize}
+Hence
+\begin{equation}
+  \md\left[L_v+\frac12\md^2\left(\frac{1}{\rho_v^2}-\frac{1}{\rho_l^2}\right)\right]
+  = k_l\,\frac{\partial T}{\partial n_l}.
+\end{equation}
+Sign check: the liquid is colder than the interface, so $T$ decreases into the
+liquid, $\partial T/\partial n_l<0$, hence $\md<0$: condensation. The same law
+gives evaporation ($\md>0$) if the liquid is hotter than $T_{sat}$. Unlike
+Level 3 there is no absolute value.
+
+\subsection{Dimensionless form and the $\rho_v/\rho_l$ factor}\label{sec:stefan-nd}
+Divide by $\rho_l U_0 L_v$, use $k_l=\rho_l c_{p,l}\alpha_l$ and
+$\alpha_l/(U_0D)=1/(Ga\,Pr)$:
+\begin{equation}
+  \boxed{\;\md\left[1+\frac{Ec_L}{2}\,\md^2\left(\frac{1}{\rho_v^2}-\frac{1}{\rho_l^2}\right)\right]
+  = \frac{c_{p,l}\Delta T}{L_v}\,\frac{1}{Ga\,Pr}\,\frac{\partial T}{\partial n_l}
+  = \frac{\rho_v}{\rho_l}\,\frac{Ja}{Ga\,Pr}\,\frac{\partial T}{\partial n_l}\;}
+  \label{eq:stefan}
+\end{equation}
+The combination that appears naturally is $c_{p,l}\Delta T/L_v=Ja_2=(\rho_v/\rho_l)Ja$.
+Combined with \eqref{eq:massbalance}, the normal speed of the interface due to
+phase change is
+\begin{equation}
+  \frac{\md}{\rho_v} = \frac{Ja}{Ga\,Pr}\,\frac{\partial T}{\partial n_l},
+\end{equation}
+which is exactly the Level 3 empirical law ($\delta f/\Delta t \cdot \Delta = Ja\,\alpha_l\,|\partial_nT|$),
+but now \emph{derived} and \emph{signed}, and accompanied by the liquid inflow.
+
+\subsection{Kinetic-energy correction}
+The bracket correction is
+$\tfrac12 Ec_L(\md/\rho_v)^2\approx\tfrac12\,10^{-4}\,(0.06)^2\approx2\times10^{-7}$:
+negligible in our range. It is kept for completeness (it matters only for very
+large mass fluxes).
+
+\src: liquid-side gradient measured from the reconstructed interface, lines 321--345;
+prefactor \code{coef}$=(\rho_v/\rho_l)\,Ja\,\alpha_l$ line 316; fixed-point solution of the bracket lines 349--353.
+
+%=====================================================================
+\section{Interface thermodynamics: Clausius--Clapeyron}
+%=====================================================================
+\subsection{Saturation temperature as a function of pressure}
+At (local) equilibrium, the interface is at the saturation temperature of the
+vapour pressure. The Clausius--Clapeyron relation gives the slope
+\begin{equation}
+  \frac{\dd T_{sat}}{\dd p} = \frac{T_{sat}}{L_v}\left(\frac{1}{\rho_v}-\frac{1}{\rho_l}\right).
+\end{equation}
+Linearising around $(p_{ref},T_{sat,ref})$ and making dimensionless:
+\begin{equation}
+  \boxed{\;T_\Gamma = T_{sat}(p_v) = 1 + Cl\,(p_v-p_{ref})\;}
+  \label{eq:cc}
+\end{equation}
+In Level 3, $T_{sat}=1$ always ($Cl=0$).
+
+\subsection{Why a single $T_{sat}$ for the whole bubble}
+The vapour momentum equation reads $\nabla p_v=\rho_v(-\mathrm{D}\bu/\mathrm{D}t+\bg)$.
+With $\rho_v=10^{-3}$ the right-hand side is negligible: the vapour pressure,
+hence $T_{sat}$, is \textbf{uniform in the bubble} (it varies only in time).
+The liquid pressure, on the contrary, varies along the interface
+(hydrostatic gradient, stagnation point, wake).
+
+\subsection{Vapour pressure from the normal-stress jump}
+Equation \eqref{eq:recoil} holds at every point $s$ of the interface:
+$p_v-p_l(s)=\kappa(s)/Bo-\mathcal R(s)$ with $\mathcal R=\md^2(1/\rho_v-1/\rho_l)$.
+Average it over the interface of length $L_\Gamma$, with $p_v$ constant and the
+2D identity for a closed curve
+\begin{equation}
+  \oint_\Gamma\kappa\dd l = 2\pi ,
+\end{equation}
+to get
+\begin{equation}
+  \boxed{\;p_v = \langle p_l\rangle_\Gamma + \frac{2\pi}{Bo\,L_\Gamma} - \langle\mathcal R\rangle_\Gamma\;}
+  \label{eq:pv}
+\end{equation}
+For a circle, $L_\Gamma=2\pi R$ and the Laplace term is $1/(Bo\,R)$, as expected.
+
+\paragraph{Liquid pressure kept.} Only the hydrostatic part of the liquid
+pressure is kept, relative to the initial height $y_0$ of the bubble:
+$\langle p_l\rangle_\Gamma=-(y_\Gamma-y_0)$, where $y_\Gamma$ is the mean
+height of the interface. The reference pressure $p_{ref}$ is therefore the
+liquid pressure at the starting height. (In the code, \code{reduced.h} removes
+$\rho\bg\cdot(\bx-\mathbf Z)$ from the pressure, and $\mathbf Z$ is set at $y_0$.)
+
+\paragraph{Liquid dynamic pressure left out.} It is a modelling choice made for
+stability: the dynamic pressure contains the inertial pressure of the inflow,
+which is impulsive at start-up ($\propto1/\Delta t$) and made an explicit
+coupling with $T_{sat}$ diverge ($T_{sat}$ jumped to $6.8$ then $-3.6$). Its
+size is $O(U^2/2)\approx0.5$, i.e.\ a correction $Cl\,U^2/2\approx1\%$ of
+$T_{sat}$ at $Cl=0.02$. The vapour pressure computed by the flow solver is
+logged (\code{p_vnum}) and follows the closure on average
+(\code{fig14_vapour_pressure_check.png}).
+
+\subsection{Physical consequences}
+\begin{enumerate}[leftmargin=*]
+\item \textbf{Height effect.} When the bubble rises, $-(y_\Gamma-y_0)$
+  decreases, $T_{sat}$ decreases, the effective subcooling $T_{sat}-T_\infty$
+  decreases, and condensation slows down ($Cl=0.10$: collapse 5\% later).
+\item \textbf{Kelvin (curvature) effect.} When the bubble shrinks,
+  $2\pi/(Bo\,L_\Gamma)$ grows like $1/R$, $T_{sat}$ rises and condensation
+  accelerates near the end of the collapse. It is strong at small $Bo$
+  ($Bo=0.5$: $T_{sat}$ from $1.08$ to $2.04$).
+\item Recoil lowers $p_v$, hence $T_{sat}$, but is negligible here.
+\end{enumerate}
+
+\src: \code{update_saturation()} lines 246--284: interface length and mean height
+from the PLIC segments (248--264), $p_v$ (269--270), $T_{sat}$ (271), solver
+check \code{p_vnum} (275--283). Reference level \code{Z.y = y_init} line 197.
+
+%=====================================================================
+\section{Thermal problem}\label{sec:thermal}
+%=====================================================================
+The vapour has a negligible heat capacity ($\rho_vc_{p,v}\ll\rho_lc_{p,l}$)
+and is saturated: it stays at $T_{sat}(t)$. The heat equation is solved in the
+liquid only, with a Dirichlet condition at the interface:
+\begin{equation}
+  \frac{\partial T}{\partial t}+\bu\cdot\nabla T=\nabla\cdot(\alpha_l\nabla T)
+  \quad\text{in the liquid},\qquad
+  T=T_{sat}(t)\quad\text{in the vapour and on }\Gamma .
+\end{equation}
+This Dirichlet condition creates the thermal boundary layer whose gradient
+drives the Stefan condition. It replaces Level 3's $T=1$ by the
+pressure-dependent $T_{sat}$. The thermal boundary-layer thickness scales
+like $\delta_T\sim D/\sqrt{Pe}$ with $Pe=U D/\alpha_l$; for $Pe\approx50$,
+$\delta_T\approx0.14\,D$.
+
+\src: \code{event tracer_diffusion}: implicit penalisation of the vapour
+towards $T_{sat}$ inside the solve (lines 297--308), exact reset (310--312).
+
+%=====================================================================
+\section{Initial and boundary conditions}
+%=====================================================================
+\subsection{Domain and boundaries}
+Square domain $32D\times32D$, $x\in[-16,16]$, $y\in[0,32]$.
+\begin{itemize}[leftmargin=*]
+\item Top: open ($p=0$, $\partial_n\bu=0$, $\phi_s=0$): the liquid replacing
+  the condensed volume enters here.
+\item Bottom and sides: free-slip walls (Basilisk default).
+\item Bubble centre at $(0,y_0)$. $y_0=6$ (first campaign: $y_0=3$). With $y_0=3$ the closed bottom wall was only 2.5 D
+  below the bubble and, since the inflow had to come from above, the bubble was
+  pushed down slightly at the very start (velocity $-0.01$ for the reference). With
+  $y_0=6$ this disappears for the reference ($+0.002$) and the rest of the solution is
+  unchanged. A small negative start remains only for the strongest condensation
+  ($Ja=1.5$: $-0.02$ during $t<0.05$), because the inflow still comes from the open top.
+\end{itemize}
+
+\subsection{Initial condition}
+Fluid at rest. The bubble starts at its saturation temperature including its own Laplace overpressure:
+\begin{equation}
+  T_{sat,0} = 1+Cl\,\frac{1}{Bo\,R_0}\qquad(=1.01\text{ for the reference case}).
+\end{equation}
+The liquid starts with the exact 1D conduction profile next to a wall at fixed temperature:
+\begin{equation}
+  T(r) = T_{sat,0}\,\mathrm{erfc}\!\left(\frac{r-R_0}{\delta_0}\right),\qquad
+  \delta_0=2\sqrt{\alpha_l t_0}=0.1 .
+\end{equation}
+This amounts to a bubble that has been in contact with the liquid for
+$t_0=\delta_0^2/(4\alpha_l)\approx0.125$. It removes the infinite initial
+gradient of the Plesset--Zwick solution ($\dd R/\dd t\propto1/\sqrt t$) and,
+crucially, it is \emph{independent of the mesh} (Level 3 started from a sharp
+step $T=1-f$, whose thickness was one cell).
+
+\src: \code{event init}, lines 215--225.
+
+%=====================================================================
+\section{The complete Level 4 model}
+%=====================================================================
+\keybox{
+\begin{align*}
+&\nabla\cdot\bu = \md\Big(\frac{1}{\rho_v}-\frac{1}{\rho_l}\Big)\delta_\Gamma\\
+&\rho\Big(\frac{\partial\bu}{\partial t}+\bu\cdot\nabla\bu\Big) = -\nabla p+\nabla\cdot(2\mu\mathbf{D})+\rho\bg
+ +\frac{\kappa}{Bo}\bn\,\delta_\Gamma - \md^2\Big(\frac{1}{\rho_v}-\frac{1}{\rho_l}\Big)\bn\,\delta_\Gamma\\
+&\frac{\partial f}{\partial t}+\bu_l\cdot\nabla f = -\frac{\md}{\rho_l}\delta_\Gamma\\
+&\frac{\partial T}{\partial t}+\bu\cdot\nabla T = \nabla\cdot(\alpha_l\nabla T)\ \text{(liquid)},\qquad T=T_{sat}\ \text{(vapour, }\Gamma)\\
+&\md\Big[1+\frac{Ec_L}{2}\md^2\Big(\frac{1}{\rho_v^2}-\frac{1}{\rho_l^2}\Big)\Big] = \frac{\rho_v}{\rho_l}\frac{Ja}{Ga\,Pr}\frac{\partial T}{\partial n_l}\\
+&T_{sat}=1+Cl\,p_v,\qquad p_v=-(y_\Gamma-y_0)+\frac{2\pi}{Bo\,L_\Gamma}-\Big\langle\md^2\Big(\frac{1}{\rho_v}-\frac{1}{\rho_l}\Big)\Big\rangle_\Gamma
+\end{align*}
+}
+(Signs of the interfacial force terms follow the convention $\bn$ from liquid to
+vapour; in the code they are applied exactly like the surface-tension force
+of Basilisk.)
+
+%=====================================================================
+\section{Expected behaviour and references}
+%=====================================================================
+These predictions are what the plots test.
+
+\subsection{Collapse time and the Jakob number}
+The interface speed is $Ja\,\alpha_l\,\partial T/\partial n_l$, so at given heat
+transfer the collapse time scales like $t_c\propto1/Ja$. Simulations:
+$Ja\,t_c=2.71,\,2.38,\,2.33$ for $Ja=0.2,\,0.6,\,1.5$: nearly constant.
+
+\subsection{Early stage: diffusion-controlled (Plesset--Zwick)}
+Before convection matters, heat is removed by pure conduction through a layer
+growing like $\sqrt{\alpha_l t}$: the flux decays like $1/\sqrt t$. This gives the
+initial spike of $\md$ and $Nu$ and the curved start of $R(t)$.
+
+\subsection{Convective stage (Florschuetz--Chao, Levich/Boussinesq)}
+Once the bubble rises, a steady thermal boundary layer of thickness
+$\delta_T\sim D/\sqrt{Pe}$ forms. For a clean interface in potential flow
+(Boussinesq, Levich):
+\begin{equation}
+  Nu = \frac{2}{\sqrt\pi}\,Pe^{1/2},\qquad Pe=\frac{U_b D_{eq}}{\alpha_l}.
+\end{equation}
+Florschuetz and Chao used this regime for convection-controlled collapse.
+Consequence for the $Ga$ sweep: heat flux $q\sim\alpha_l\Delta T/\delta_T\propto Pe^{-1/2}$
+in our units ($\alpha_l=1/Pe$), so $t_c\propto\sqrt{Ga}$. Simulations:
+prediction $3.07$ and $5.02$ for $Ga=30$ and $80$, obtained $2.97$ and $5.24$.
+This is the same thermal/hydrodynamic coupling noted on slide 17 of the first presentation.
+
+\subsection{Rise velocity of a shrinking bubble}
+Buoyancy scales like $R^2$ in 2D, so for slow collapse the bubble decelerates
+as it shrinks (quasi-steady). For fast collapse ($Ja=1.5$) the velocity keeps
+increasing (the centroid itself rises at about $1.2$ at the end). The most
+likely explanation is the Kelvin impulse (added-mass) argument: the liquid
+impulse $\sim C_m\rho_lV_bU$ is not removed by drag as fast as the volume
+decreases, so $U$ increases. This is a plausible interpretation, not a
+verified one; at that stage the bubble is only about 10 cells across.
+
+\subsection{Shape (Bond number)}
+At $Bo=4$, $Ga=50$ the bubble flattens ($\chi\approx1.85$); at $Bo=0.5$ it
+stays nearly round. As the bubble shrinks, its local Bond number decreases like
+$R^2$ and $\chi\to1$. Reference: shape regime map of Clift, Grace and Weber
+(Bhaga and Weber).
+
+%=====================================================================
+\section{Definitions of the diagnostics}
+%=====================================================================
+\begin{itemize}[leftmargin=*]
+\item Equivalent radius (2D): $R_{eq}/R_0=\sqrt{A_b/A_0}$, $A_0=\pi R_0^2$.
+\item Bubble centroid $(x_b,y_b)$ and rise velocity $U_b=\dd y_b/\dd t$.
+  The solver also logs the vapour-averaged velocity \code{Vel_y}; it is 2--15\% larger than
+  $\dd y_b/\dd t$ (larger at high $Ja$). The most likely reason is that the
+  front of the bubble condenses faster than the rear (thinner thermal boundary
+  layer), which moves the centroid backwards relative to the fluid. The plots
+  use $\dd y_b/\dd t$, which is what an experiment would measure.
+\item Aspect ratio $\chi=\sqrt{M_{xx}/M_{yy}}$ from the second moments of the vapour.
+\item Interfacial Nusselt number $Nu=\bar q\,D_{eq}/(T_{sat}-T_\infty)$, with $\bar q$
+  the mean of $-\partial T/\partial n_l$ along $\Gamma$, $D_{eq}=2R_{eq}$, $T_\infty=0$.
+\item P\'eclet number $Pe=U_bD_{eq}\,Ga\,Pr$; Reynolds number $Re=U\,Ga$ (with $D$).
+\item Mass balance: measured $\dd A_b/\dd t$ against $(1/\rho_v)\oint\md\dd l$.
+\item Source conservation: $\int S\dd V$ against $\oint\md(1/\rho_v-1/\rho_l)\dd l$ (\code{src_err}).
+\end{itemize}
+
+%=====================================================================
+\section{Assumptions and limitations of the model}
+%=====================================================================
+\begin{enumerate}[leftmargin=*]
+\item \textbf{2D planar} (cylindrical bubble), as in Levels 1--3: absolute values
+  differ from a 3D or axisymmetric bubble ($\oint\kappa\dd l=2\pi$ is a 2D identity).
+\item Constant properties in each phase; linearised Clausius--Clapeyron.
+\item Vapour heat capacity neglected (vapour isothermal at $T_{sat}$, $\mathbf{q}_v=0$).
+\item Uniform $T_{sat}$ in the bubble, from the hydrostatic + Laplace + recoil closure;
+  liquid dynamic pressure excluded (about 1\% on $T_{sat}$).
+\item No interfacial thermal resistance (no Hertz--Knudsen kinetics):
+  $T_\Gamma=T_{sat}$ exactly. No Marangoni effect ($\sigma$ constant).
+\item Evaporation ($\md>0$) is allowed by the equations but no case triggers it.
+\item Recoil and the kinetic-energy term are implemented but negligible in our range.
+\end{enumerate}
+
+%=====================================================================
+\section{Summary: Level 3 versus Level 4}
+%=====================================================================
+\begin{center}
+\renewcommand{\arraystretch}{1.35}
+\begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{2.6cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{2.3cm}}
+\toprule
+Physics & Level 3 & Level 4 & \src\ lines\\
+\midrule
+Continuity & $\nabla\cdot\bu=0$ & $\nabla\cdot\bu=\md(1/\rho_v-1/\rho_l)\delta_\Gamma$ & 369--404, 448--465\\
+Interface motion & empirical $\delta f$ & $\bu_\Gamma\cdot\bn=\bu_l\cdot\bn-\md/\rho_l$, with liquid inflow & 367, 410--413\\
+Momentum jump & Laplace only & Laplace $-$ recoil $\md^2(1/\rho_v-1/\rho_l)$ & 427--446\\
+Energy jump & $|\partial_nT|$, condensation only & signed Stefan law, kinetic term, factor $\rho_v/\rho_l$ & 314--358\\
+Interface gradient & centred, cell centre & 2nd-order one-sided from the PLIC interface & 334--345\\
+$T_{sat}$ & 1 & $1+Cl\,p_v$, $p_v$ = hydrostatic + Laplace $-$ recoil & 246--284\\
+Vapour temperature & $T=1$ & $T=T_{sat}(t)$ & 294--312\\
+Boundaries & closed walls & open top & 106--110\\
+Initial $T$ & step $1-f$ (mesh dependent) & erfc layer, $\delta_0=0.1$ & 215--225\\
+Gravity & body force & \code{reduced.h} (interfacial form), $p_{ref}$ at $y_0$ & 49, 196--197\\
+Resolution & LEVEL 9 (16 cells/$D$) & LEVEL 11 (64 cells/$D$), convergence study 9--12 & 93\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection*{Orders of magnitude (reference case)}
+\begin{center}
+\begin{tabular}{lll}
+\toprule
+Effect & Size & Compared with\\
+\midrule
+Hydrostatic term in $T_{sat}$ & $Cl\,\Delta y\approx0.02\times3=0.06$ & --\\
+Laplace term in $T_{sat}$ & $Cl/(Bo\,R)\approx0.01$, up to $0.07$ at collapse & --\\
+Liquid inflow velocity at the interface & $|Q|/(2\pi R)\approx0.05$ & rise velocity $\approx1$\\
+Recoil pressure & $\sim10^{-6}$--$10^{-5}$ & Laplace pressure $0.5$\\
+Kinetic-energy correction & $\sim10^{-7}$ & 1\\
+\bottomrule
+\end{tabular}
+\end{center}
+Among the new effects, the \textbf{liquid inflow (volume sink)} and
+\textbf{Clausius--Clapeyron} are the ones that change the results; recoil and
+the kinetic-energy term are included for completeness and are negligible here.
+
+\appendix
+%=====================================================================
+\section{Corrections to the coworker's Level 4 write-up}\label{app:writeup}
+%=====================================================================
+\begin{enumerate}[leftmargin=*]
+\item \textbf{Jakob number}: the write-up defined $Ja=c_p\Delta T/L_v$ with
+  $Ja=0.6$. With $\rho_l/\rho_v=1000$ the bubble would collapse in
+  $t\approx3\times10^{-5}$, before moving. Use the bubble definition and put the
+  factor $\rho_v/\rho_l$ in the Stefan condition \eqref{eq:stefan}.
+\item \textbf{Kinetic-energy term}: velocities relative to the interface,
+  $w_k=\md/\rho_k$, not lab-frame velocities.
+\item \textbf{$T_{sat}$}: uniform in the bubble, from $p_v$ of
+  \eqref{eq:pv}; not cell by cell, and without counting the Laplace pressure
+  twice (the solver pressure already contains it) nor forgetting the
+  hydrostatic pressure (removed from $p$ by \code{reduced.h}).
+\item \textbf{Boundary condition}: an open boundary is mandatory with a net
+  volume sink.
+\item \textbf{Vapour}: held at $T_{sat}$ (not cooled by diffusion).
+\item \textbf{Numerical set-up}: domain $32\times32$, LEVEL 11 (64 cells per
+  diameter) instead of $48\times48$ at LEVEL 9 (about 11 cells per diameter, i.e.\
+  1.5 cells in the thermal boundary layer); adaptive time step (CFL and capillary
+  limits) instead of a fixed $10^{-3}$.
+\item \textbf{Validation}: mesh convergence (LEVEL 9--12) and the mass balance
+  \eqref{eq:massbalance} are now results, not perspectives.
+\end{enumerate}
+
+\end{document}

@@ -37,7 +37,7 @@ definition as in Level 3. (The definition Ja_2 = cp_l dT / L_v gives Ja_2 = Ja r
   the liquid that fills the condensed volume enters through the top.
 
 ## Command line
-  ./level4 [LEVEL] [Ga] [Bo] [Pr] [Ja] [Cl] [EcL] [casename] [recoil] [L0]
+  ./level4 [LEVEL] [Ga] [Bo] [Pr] [Ja] [Cl] [EcL] [casename] [recoil] [L0] [y_init] [snap_dt]
 */
 
 #include "navier-stokes/centered.h"
@@ -83,13 +83,14 @@ double EcL   = 1e-4;
 double recoil_factor = 1.0;   // 1 = recoil pressure on, 0 = off
 
 double domain_size = 32.0;
-double y_init = 3.0;
+double y_init = 6.0;    // initial height: far enough from the closed bottom wall
+double snap_dt = 0.1;   // time between VTU snapshots
 double t_end  = 25.0;
 
 // Thickness of the initial thermal boundary layer (resolution independent)
 double delta_T0 = 0.1;
 
-int LEVEL = 10;
+int LEVEL = 11;
 char casename[128] = "ref";
 char outdir[1024];
 
@@ -172,6 +173,8 @@ int main (int argc, char * argv[]) {
   if (argc > 8)  strncpy (casename, argv[8], 127);
   if (argc > 9)  recoil_factor = atof (argv[9]);
   if (argc > 10) domain_size   = atof (argv[10]);
+  if (argc > 11) y_init        = atof (argv[11]);
+  if (argc > 12) snap_dt       = atof (argv[12]);
 
   snprintf (outdir, sizeof(outdir), "%s/%s", BASE_OUTDIR, casename);
   char cmd[1100];
@@ -196,9 +199,9 @@ int main (int argc, char * argv[]) {
   TOLERANCE = 1e-5;
 
   fprintf (stderr, "# Level 4 | LEVEL=%d L0=%g dx_min=%g (D/dx=%g) | Ga=%g Bo=%g Pr=%g "
-           "Ja=%g Cl=%g EcL=%g recoil=%g\n",
+           "Ja=%g Cl=%g EcL=%g recoil=%g y_init=%g snap_dt=%g\n",
            LEVEL, domain_size, domain_size/(1 << LEVEL), (1 << LEVEL)/domain_size,
-           Ga, Bo, Pr, Ja, Cl, EcL, recoil_factor);
+           Ga, Bo, Pr, Ja, Cl, EcL, recoil_factor, y_init, snap_dt);
   run();
 }
 
@@ -466,8 +469,8 @@ event adapt (i++) {
                  LEVEL, 5);
 }
 
-event snapshot_vtu (t = 0; t += 0.5; t <= t_end) {
-  int step = (int) round (t / 0.5);
+event snapshot_vtu (t = 0; t += snap_dt; t <= t_end) {
+  int step = (int) round (t / snap_dt);
   char path[1100];
   snprintf (path, sizeof(path), "%s/bubble_%04d.vtu", outdir, step);
   FILE * fp = fopen (path, "w");
